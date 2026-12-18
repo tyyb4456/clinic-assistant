@@ -8,69 +8,13 @@ import uuid
 
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import HTTPException
-from httpx import ASGITransport, AsyncClient
 from sqlalchemy import text
 
-from app.core.clerk import ClerkVerifier, KeySource, get_clerk_verifier
 from app.core.tenant import TenantContext, get_or_404, require_owner
 from app.db.models import Document
 from app.db.session import set_tenant
-from app.main import app
-
-ISSUER = "https://test.clerk.example"
-ORIGIN = "http://localhost:5173"
-
-
-class StaticKeySource(KeySource):
-    def __init__(self, public_key) -> None:
-        self._key = jwt.PyJWK.from_dict(
-            {**jwt.algorithms.RSAAlgorithm.to_jwk(public_key, as_dict=True), "alg": "RS256"}
-        )
-
-    def signing_key(self, token: str) -> jwt.PyJWK:
-        return self._key
-
-
-@pytest.fixture(scope="module")
-def signing_key():
-    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-
-@pytest.fixture(scope="module")
-def other_key():
-    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
-
-
-def make_token(key, *, org_id: str | None, role: str = "admin", version: int = 2, **overrides):
-    now = int(time.time())
-    claims = {
-        "sub": "user_test_1",
-        "sid": "sess_1",
-        "iss": ISSUER,
-        "azp": ORIGIN,
-        "iat": now,
-        "nbf": now,
-        "exp": now + 60,
-        "sts": "active",
-    }
-    if org_id and version == 2:
-        claims |= {"v": 2, "o": {"id": org_id, "rol": role, "slg": "demo"}}
-    elif org_id:
-        claims |= {"org_id": org_id, "org_role": f"org:{role}"}
-    claims |= overrides
-    claims = {k: v for k, v in claims.items() if v is not None}
-    return jwt.encode(claims, key, algorithm="RS256")
-
-
-@pytest.fixture
-async def client(signing_key):
-    verifier = ClerkVerifier(ISSUER, [ORIGIN], StaticKeySource(signing_key.public_key()))
-    app.dependency_overrides[get_clerk_verifier] = lambda: verifier
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
-        yield c
-    app.dependency_overrides.clear()
+from tests.clerk_tokens import ISSUER, make_token
 
 
 async def get_me(client, token: str | None):

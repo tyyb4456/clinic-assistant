@@ -146,7 +146,7 @@ CREATE TABLE chunks (
     section_title  TEXT,
     bbox           JSONB,                       -- [{x0,y0,x1,y1}] for highlighting in the viewer
     token_count    INT,
-    embedding      vector(1536) NOT NULL,       -- match your embedding model's dimension
+    embedding      halfvec(3072) NOT NULL,      -- gemini-embedding-001; halfvec because HNSW indexes vector only up to 2000 dims
     tsv            tsvector GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED,
     is_active      BOOLEAN NOT NULL DEFAULT TRUE,  -- mirrors documents.is_active (set by service)
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -154,7 +154,7 @@ CREATE TABLE chunks (
     UNIQUE (clinic_id, id),
     FOREIGN KEY (clinic_id, document_id) REFERENCES documents (clinic_id, id) ON DELETE CASCADE
 );
-CREATE INDEX idx_chunks_embedding ON chunks USING hnsw (embedding vector_cosine_ops) WHERE is_active;
+CREATE INDEX idx_chunks_embedding ON chunks USING hnsw (embedding halfvec_cosine_ops) WHERE is_active;
 CREATE INDEX idx_chunks_tsv       ON chunks USING gin (tsv);
 CREATE INDEX idx_chunks_clinic    ON chunks (clinic_id) WHERE is_active;
 
@@ -338,10 +338,10 @@ The `clinic_id` filters stay even though RLS would also apply: they let Postgres
 
 ```sql
 WITH vec AS (
-    SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> :query_embedding) AS rnk
+    SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> CAST(:query_embedding AS halfvec)) AS rnk
     FROM chunks
     WHERE clinic_id = :clinic_id AND is_active
-    ORDER BY embedding <=> :query_embedding
+    ORDER BY embedding <=> CAST(:query_embedding AS halfvec)
     LIMIT 20
 ),
 kw AS (
@@ -377,12 +377,13 @@ LIMIT 8;   -- then rerank these down to the top 3-5
 
 ## Notes
 
-- **Embedding dimension:** `vector(1536)` matches OpenAI `text-embedding-3-small`. Changing models means a migration.
+- **Embeddings:** `halfvec(3072)` matches Google `gemini-embedding-001` at full size (migration `0003`). `halfvec` stores 16-bit floats: pgvector's HNSW index supports `vector` only up to 2000 dimensions, `halfvec` up to 4000, with almost no loss in search quality. Changing models means a migration and re-ingesting every document. Query vectors must be cast to `halfvec` so the index is used.
 - **Keyword search config:** `'simple'` is used because Postgres has no built-in Urdu config. It works for Urdu and Roman Urdu tokens.
 - **Keep `chunks.is_active` in sync:** do it in one transaction inside the ingestion service when a document is replaced or deleted.
 - **Vector search with many clinics:** the HNSW index is shared by all clinics, so filtering by clinic after the index scan can return too few rows. pgvector 0.8's iterative index scans (`SET hnsw.iterative_scan = relaxed_order`) handle this.
 - **Background jobs** (ingestion, evals) set `app.clinic_id` like a request does, and run as `clinic_app`.
 - **Superusers bypass RLS.** Never point the API's `DATABASE_URL` at the `clinic` role.
 - **Hosted Postgres in production:** the migration role is usually not a superuser there. Because tables use `FORCE ROW LEVEL SECURITY`, that role then needs `BYPASSRLS`, or the `SECURITY DEFINER` lookup functions (which run as it) will find no clinics.
-- **Where it is built:** migration `backend/alembic/versions/0002_tenant_isolation.py`; tests in `backend/tests/test_isolation.py`.
+- **Where it is built:** migrations `backend/alembic/versions/0002_tenant_isolation.py` and `0003_gemini_embeddings.py`; tests in `backend/tests/test_isolation.py`.
+- **Deleting a document** sets `is_active = FALSE` on it and its chunks instead of removing rows, so past answers keep their citations.
 - **Scale:** HNSW is plenty for a demo-sized knowledge base. Nothing here needs changing until you reach hundreds of thousands of chunks.

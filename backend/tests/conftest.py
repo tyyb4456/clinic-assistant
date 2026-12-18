@@ -8,8 +8,10 @@ Needs the database running: docker compose up -d
 
 import asyncio
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -47,6 +49,9 @@ def pytest_configure(config) -> None:
     os.environ["MIGRATION_DATABASE_URL"] = owner_url.render_as_string(hide_password=False)
     os.environ["CLERK_ISSUER"] = "https://test.clerk.example"
     os.environ["CLERK_AUTHORIZED_PARTIES"] = "http://localhost:5173"
+    # Uploads go to a throwaway folder; no test may call the real embedding API
+    os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="clinic-test-uploads-")
+    os.environ["GOOGLE_API_KEY"] = ""
     get_settings.cache_clear()
 
     asyncio.run(_recreate_database(owner_url))
@@ -57,6 +62,42 @@ def pytest_configure(config) -> None:
         check=True,
         capture_output=True,
     )
+
+
+def pytest_unconfigure(config) -> None:
+    upload_dir = os.environ.get("UPLOAD_DIR", "")
+    if "clinic-test-uploads-" in upload_dir:
+        shutil.rmtree(upload_dir, ignore_errors=True)
+
+
+@pytest.fixture(scope="session")
+def signing_key():
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+@pytest.fixture(scope="session")
+def other_key():
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+@pytest.fixture
+async def client(signing_key):
+    """API client whose Clerk tokens are checked against `signing_key`."""
+    from httpx import ASGITransport, AsyncClient
+
+    from app.core.clerk import ClerkVerifier, get_clerk_verifier
+    from app.main import app
+    from tests.clerk_tokens import ISSUER, ORIGIN, StaticKeySource
+
+    verifier = ClerkVerifier(ISSUER, [ORIGIN], StaticKeySource(signing_key.public_key()))
+    app.dependency_overrides[get_clerk_verifier] = lambda: verifier
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()
 
 
 @pytest.fixture(scope="session")
@@ -89,6 +130,8 @@ async def _seed_clinic(conn, name: str) -> SeededClinic:
     """One row in every tenant table, all belonging to the same clinic."""
     from sqlalchemy import text
 
+    from app.db.models import EMBEDDING_DIM
+
     suffix = uuid.uuid4().hex[:8]
     ids = {key: uuid.uuid4() for key in SeededClinic.__dataclass_fields__ if key.endswith("id")}
     c = SeededClinic(
@@ -103,7 +146,7 @@ async def _seed_clinic(conn, name: str) -> SeededClinic:
         eval_question_id=ids["eval_question_id"],
         eval_run_id=ids["eval_run_id"],
     )
-    zero_vector = "[" + ",".join(["0"] * 1536) + "]"
+    zero_vector = "[" + ",".join(["0"] * EMBEDDING_DIM) + "]"
     statements = [
         (
             "INSERT INTO clinics (id, name, slug, clerk_org_id) VALUES (:id, :name, :slug, :org)",
@@ -122,7 +165,7 @@ async def _seed_clinic(conn, name: str) -> SeededClinic:
         ),
         (
             "INSERT INTO chunks (id, clinic_id, document_id, chunk_index, content, embedding) "
-            "VALUES (:id, :c, :d, 0, 'Consultation fee Rs 2000', CAST(:e AS vector))",
+            "VALUES (:id, :c, :d, 0, 'Consultation fee Rs 2000', CAST(:e AS halfvec))",
             {"id": c.chunk_id, "c": c.id, "d": c.document_id, "e": zero_vector},
         ),
         (

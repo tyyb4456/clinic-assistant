@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from pgvector.sqlalchemy import Vector
+from pgvector.sqlalchemy import HALFVEC
 from sqlalchemy import (
     REAL,
     Boolean,
@@ -25,8 +25,10 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-# Must match the embedding model's output size. Changing it needs a migration.
-EMBEDDING_DIM = 1536
+# gemini-embedding-001's full output size. Stored as halfvec (16-bit floats) because
+# pgvector's HNSW index supports `vector` only up to 2000 dimensions (halfvec: 4000).
+# Changing it needs a migration (see 0003_gemini_embeddings).
+EMBEDDING_DIM = 3072
 
 
 class Base(DeclarativeBase):
@@ -175,7 +177,7 @@ class Chunk(Base):
             "idx_chunks_embedding",
             "embedding",
             postgresql_using="hnsw",
-            postgresql_ops={"embedding": "vector_cosine_ops"},
+            postgresql_ops={"embedding": "halfvec_cosine_ops"},
             postgresql_where=text("is_active"),
         ),
         Index("idx_chunks_tsv", "tsv", postgresql_using="gin"),
@@ -193,7 +195,7 @@ class Chunk(Base):
     section_title: Mapped[str | None] = mapped_column(Text)
     bbox: Mapped[list | None] = mapped_column(JSONB)
     token_count: Mapped[int | None] = mapped_column(Integer)
-    embedding: Mapped[list[float]] = mapped_column(Vector(EMBEDDING_DIM), nullable=False)
+    embedding: Mapped[list[float]] = mapped_column(HALFVEC(EMBEDDING_DIM), nullable=False)
     tsv: Mapped[str] = mapped_column(
         TSVECTOR, Computed("to_tsvector('simple', content)", persisted=True)
     )

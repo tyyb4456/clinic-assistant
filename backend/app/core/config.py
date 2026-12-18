@@ -25,11 +25,16 @@ class Settings(BaseSettings):
     # Password the migration gives the clinic_app role. Must match DATABASE_URL.
     app_db_password: str = "clinic_app"
 
-    # LLM + embeddings (used from Phase 1 onwards)
+    # LLM (Phase 2 onwards)
     openai_api_key: str = ""
     llm_model: str = ""
-    embedding_model: str = "text-embedding-3-small"
-    embedding_dim: int = 1536
+
+    # Embeddings: Google Gemini. The vector size is fixed by the chunks.embedding column
+    # (app.db.models.EMBEDDING_DIM); changing the model's size needs a migration.
+    google_api_key: str = ""
+    embedding_model: str = "gemini-embedding-001"
+    embedding_batch_size: int = 50
+    embedding_max_retries: int = 5
 
     # Clerk (staff sign-in). The issuer is the instance's Frontend API URL.
     clerk_issuer: str = ""
@@ -37,8 +42,9 @@ class Settings(BaseSettings):
     # Browser origins allowed in a token's azp claim. Defaults to CORS_ORIGINS.
     clerk_authorized_parties: str = ""
 
-    # Where uploaded documents are stored
+    # Where uploaded documents are stored, and the largest upload accepted
     upload_dir: str = "storage/uploads"
+    max_upload_mb: int = 20
 
     # Comma-separated list of allowed frontend origins
     cors_origins: str = Field(default="http://localhost:5173")

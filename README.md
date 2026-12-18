@@ -15,7 +15,7 @@ Each clinic's data is isolated by Postgres row-level security; see [docs/DATABAS
 Only the database runs in Docker. The backend and frontend run in your terminal.
 
 ```bash
-cp .env.example .env                    # then fill in CLERK_ISSUER and CLERK_SECRET_KEY
+cp .env.example .env                    # then fill in CLERK_ISSUER, CLERK_SECRET_KEY and GOOGLE_API_KEY
 cp frontend/.env.example frontend/.env  # then fill in VITE_CLERK_PUBLISHABLE_KEY
 
 # 1. Database (Postgres + pgvector on localhost:5433)
@@ -45,6 +45,19 @@ uv run python -m scripts.create_clinic "Demo Clinic" demo-clinic --clerk-org-id 
 ```
 
 Patients chat at `/c/demo-clinic`. Staff who are members of that Clerk organization can sign in to the admin panel.
+
+## Demo data
+
+The demo clinic's documents are **fake** (`backend/data/sample_clinic/`). Loading them embeds them with Google Gemini, so `GOOGLE_API_KEY` must be set.
+
+```bash
+cd backend
+uv run python -m scripts.seed_demo                        # create demo-clinic and ingest the samples (safe to re-run)
+uv run python -m scripts.seed_demo --clerk-org-id org_... # same, and link the Clerk organization
+uv run python -m scripts.reset_demo --slug demo-clinic    # show what would be wiped; add --yes to wipe it
+```
+
+Staff upload documents through `/admin/documents` (see http://localhost:8000/docs). Each upload is processed in the background: `pending` → `processing` → `ready` (or `failed`, with the reason; `POST /admin/documents/{id}/retry` tries again).
 
 ## Checks
 

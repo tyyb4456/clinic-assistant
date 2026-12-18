@@ -9,6 +9,7 @@ task, and the API's clinic_app role is not allowed to do it.
 import argparse
 import asyncio
 import re
+import uuid
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -18,7 +19,7 @@ from app.core.config import get_settings
 SLUG_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 
-async def create_clinic(name: str, slug: str, clerk_org_id: str | None) -> None:
+async def create_clinic(name: str, slug: str, clerk_org_id: str | None) -> uuid.UUID:
     engine = create_async_engine(get_settings().migration_database_url)
     try:
         async with engine.begin() as conn:
@@ -43,6 +44,7 @@ async def create_clinic(name: str, slug: str, clerk_org_id: str | None) -> None:
     print(f"Patient chat: /c/{slug}")
     if clerk_org_id:
         print(f"Linked to Clerk organization {clerk_org_id}")
+    return clinic_id
 
 
 def main() -> None:
