@@ -39,6 +39,8 @@ A chat assistant that answers patient questions using only the clinic's own docu
 | Database | PostgreSQL 17 + pgvector, image `pgvector/pgvector:pg17` | Already on this machine |
 | Migrations | Alembic + SQLAlchemy 2.x | |
 | Background jobs | FastAPI `BackgroundTasks` | Add `redis:7.4-alpine` only if we outgrow this |
+| Staff auth | **Clerk**, one Clerk Organization per clinic | Patients never log in. Staff sign in with Clerk; the API checks Clerk's tokens |
+| Tenant isolation | Postgres row-level security (RLS) + composite foreign keys | The database blocks cross-clinic reads and writes even if app code has a bug |
 | Frontend | React 19, Vite, TypeScript, Tailwind v4 | Tailwind v4 needs no `tailwind.config.js` |
 | Local setup | Docker Compose for the database only | Backend and frontend run in the terminal |
 
@@ -47,6 +49,7 @@ A chat assistant that answers patient questions using only the clinic's own docu
 - `DATABASE_SCHEMA.md` says PostgreSQL 16. We use **Postgres 17** (`pgvector/pgvector:pg17`). The SQL works the same.
 - `FOLDER_STRUCTURE.md` lists `backend/requirements.txt`. We use **uv** (`pyproject.toml`).
 - `FOLDER_STRUCTURE.md` lists `frontend/tailwind.config.js`. Tailwind v4 is set up through the Vite plugin and `@import "tailwindcss"`, so this file is not needed.
+- `DATABASE_SCHEMA.md` described our own email + password login. We use **Clerk** instead (see the schema doc's "Tenant isolation and auth" section).
 - **Embedding dimension:** `vector(1536)` matches OpenAI `text-embedding-3-small`. Confirm the model before the first migration (see Phase 1).
 
 ---
@@ -103,6 +106,58 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 
 ---
 
+### Phase 0.5: Tenant isolation and staff auth
+
+**Goal:** One clinic can never see or change another clinic's data, enforced by the database, not just by remembering a `WHERE` clause. Staff identity comes from Clerk.
+
+**Where the clinic comes from (never from the request body)**
+
+| Caller | How we find the clinic |
+|---|---|
+| Staff and owners (admin API) | Clerk login token → active organization → `clinics.clerk_org_id` → `clinic_id` |
+| Patients (chat API) | Chat URL `/c/{clinic-slug}` → `clinics.slug` → `clinic_id` |
+| Scripts and background jobs | Passed in explicitly, and still run under row-level security |
+
+**Tasks**
+
+*Schema (migration `0002`)*
+- [ ] `clinics.clerk_org_id` (unique, set when the clinic is linked to its Clerk organization)
+- [ ] `users` becomes a mirror of Clerk members: drop `password_hash`, add `clerk_user_id`, one row per (clinic, Clerk user)
+- [ ] Add `clinic_id` to `messages`, `message_citations`, `message_feedback`, `eval_results`, so every tenant table has it
+- [ ] `UNIQUE (clinic_id, id)` on referenced tables, and **composite foreign keys** everywhere one clinic's row points to another row, so a cross-clinic link cannot be stored
+- [ ] `conversations.session_id` stores a **hash** of the patient's session token, never the token itself
+
+*Database roles and row-level security*
+- [ ] New login role `clinic_app` for the API: not a superuser, not the table owner, only `SELECT/INSERT/UPDATE/DELETE`. The existing `clinic` role stays for migrations and admin scripts.
+- [ ] `ENABLE` + `FORCE ROW LEVEL SECURITY` on every tenant table, with one policy each: `clinic_id = current setting app.clinic_id` (for both reading and writing)
+- [ ] With no clinic set, every tenant table returns zero rows
+- [ ] Two small `SECURITY DEFINER` lookup functions, the only way to go from slug or Clerk org to `clinic_id` before a clinic is set
+- [ ] `DATABASE_URL` (app, `clinic_app`) and `MIGRATION_DATABASE_URL` (owner, `clinic`) as separate settings
+
+*Backend*
+- [ ] `core/tenant.py`: a `TenantContext` (clinic id, user id, role) and FastAPI dependencies `get_staff_context` and `get_patient_context`
+- [ ] Every request that touches tenant data runs `SET LOCAL app.clinic_id = …` at the start of its transaction
+- [ ] `core/clerk.py`: check Clerk session tokens against Clerk's public signing keys (JWKS, cached): signature, expiry, issuer, allowed origin, and an active organization. Missing or bad token → 401. Unknown organization → 403.
+- [ ] Map Clerk org roles to ours: `org:admin` → `owner`, `org:member` → `staff`
+- [ ] Add the user to the `users` mirror on their first request (no webhook needed yet)
+- [ ] Patient sessions: `POST /c/{slug}/sessions` issues a long random token; the chat API only finds a conversation by clinic **and** token hash
+- [ ] Another clinic's record returns **404**, not 403, so nobody learns it exists
+- [ ] Uploaded files go under `storage/uploads/{clinic_id}/` with names the server generates
+
+*Tests (`tests/test_isolation.py`)*
+- [ ] Two clinics with data. With clinic B set, every tenant table shows none of clinic A's rows, and inserting a row for clinic A fails.
+- [ ] Storing a citation from clinic B's message to clinic A's chunk fails (composite foreign key)
+- [ ] A clinic B staff token gets 404 on clinic A's records
+- [ ] Clerk token checks with keys generated in the test: expired, wrong issuer, bad signature, no organization
+- [ ] The `clinic_app` role cannot turn off row-level security or read with no clinic set
+
+**Done when**
+- Every test in `test_isolation.py` passes
+- The API connects as `clinic_app`; `alembic upgrade head` still runs as `clinic`
+- Removing the `clinic_id` filter from a query in a test still returns only the current clinic's rows
+
+---
+
 ### Phase 1: Document ingestion
 
 **Goal:** Upload a clinic document; it is split into chunks, embedded and stored, ready to search.
@@ -118,7 +173,7 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 - [ ] **Replace flow:** new upload with `replaces_document_id` sets the old document and its chunks to `is_active = FALSE` in **one transaction**
 - [ ] `api/documents.py`: upload, list, get, replace, delete (all filtered by `clinic_id`)
 - [ ] `workers/ingest_task.py`: run the pipeline in `BackgroundTasks`
-- [ ] `scripts/seed_demo.py`: create the demo clinic and owner user, ingest the sample docs. `scripts/reset_demo.py`: wipe them.
+- [ ] `scripts/seed_demo.py`: create the demo clinic (slug, and optionally its Clerk organization ID), ingest the sample docs. `scripts/reset_demo.py`: wipe them.
 - [ ] Tests: `test_chunker.py` (a fee table is not split mid-row; Urdu text survives)
 
 **Done when**
@@ -137,7 +192,7 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 - [ ] `services/llm.py`: one client wrapper that records model, tokens, cost and latency for every call
 - [ ] `agents/state.py`, `agents/graph.py`, and the nodes `retrieve`, `grade_context`, `generate_answer`, `not_in_docs`
 - [ ] Prompts as files in `app/prompts/` (`system.md`, `answer.md`), loaded at startup
-- [ ] `api/chat.py`: `POST /chat` streaming over SSE (tokens first, then a final event with citations and `answer_status`)
+- [ ] `api/chat.py`: `POST /c/{slug}/chat` streaming over SSE, using the patient session from Phase 0.5 (tokens first, then a final event with citations and `answer_status`)
 - [ ] Save `conversations`, `messages` (with tokens, cost, latency) and `message_citations`
 - [ ] `not_in_docs` writes to `unanswered_questions`; a repeat question increments `occurrences`
 - [ ] Tests: `test_retrieval.py` ("consultation fee" finds the fee chunk; "fasting for sugar test" finds the test prep chunk)
@@ -185,7 +240,7 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 - [ ] `CitationChip.tsx`: a small "Source: Fee list, p. 2" under answers
 - [ ] Quick-reply chips on first load ("Doctor timings", "Fees", "Test preparation", "Book appointment")
 - [ ] Clear visual style for emergency and handoff replies (red or amber card with the clinic number)
-- [ ] Anonymous `session_id` kept in `localStorage`
+- [ ] Chat lives at `/c/{clinic-slug}`; the patient session token from the API is kept in `localStorage`
 - [ ] Works well on a phone screen (that is where patients will use it)
 
 **Done when**
@@ -199,17 +254,19 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 **Goal:** Staff manage documents and the owner sees the gaps, without touching the database.
 
 **Tasks**
-- [ ] `core/security.py`: password hashing and JWT; `api/auth.py` login; roles `owner` and `staff`
-- [ ] `LoginPage.tsx` and protected `/admin` routes
+- [ ] Clerk React SDK: sign-in page, organization switcher, protected `/admin` routes, Clerk token sent on every admin API call
+- [ ] Owner-only actions (clinic settings, resolving unanswered questions) checked on the backend by role, not just hidden in the UI
+- [ ] Clerk webhook (`organizationMembership` deleted or role changed) to keep the `users` mirror in sync, with signature check
 - [ ] `DocumentsPage.tsx` with `DocumentTable.tsx` (title, category, version, status, uploaded at) and `UploadDropzone.tsx`
 - [ ] "Replace" action on a document, with live status (`processing` → `ready`)
 - [ ] `api/unanswered.py` + `UnansweredPage.tsx`: open questions sorted by how often they're asked, with language, reason and dates; mark as resolved (optionally linking the document that fixed it) or ignored
 - [ ] Clinic settings: handoff contact, emergency message, default language
+- [ ] Staff invites and removal happen in Clerk (organization members), linked from the admin panel
 
 **Done when**
 - The demo works end to end: ask the fee → upload a new fee list in the admin panel → ask again → new fee
 - Asking an uncovered question three times shows one entry with `occurrences = 3`
-- Admin pages cannot be opened without logging in
+- Admin pages cannot be opened without logging in, and a `staff` user cannot change owner-only settings
 
 ---
 
@@ -240,7 +297,8 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 - [ ] `ocr.py` for scanned PDFs (stretch)
 - [ ] `SourceViewer.tsx`: open the cited page and highlight the line using `chunks.bbox` (stretch)
 - [ ] Optional reranker in `services/retrieval/reranker.py`, kept only if evals show it helps
-- [ ] Basic rate limiting on `/chat`
+- [ ] Rate limiting on the patient chat (per session and per IP) and on session creation
+- [ ] Auto-delete conversations after a set number of days, and mask phone numbers and CNICs before they reach `unanswered_questions`
 - [ ] Backend and frontend Dockerfiles for deployment
 - [ ] Deploy (to be chosen) with the seeded demo clinic
 - [ ] `README.md` with demo link, GIF and eval results; `docs/demo-script.md` (the 3-minute demo flow); `docs/case-study.md`
@@ -253,7 +311,9 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 ## 5. Rules for every phase
 
 - `api/` only handles HTTP. Logic lives in `services/` and `agents/`.
-- Every query filters by `clinic_id`.
+- Every query filters by `clinic_id`, **and** row-level security enforces it in the database. Both, always.
+- The clinic comes from the Clerk token or the chat URL, never from the request body.
+- Each new tenant table gets `clinic_id`, composite foreign keys, a row-level security policy and an isolation test in the same migration.
 - Prompts live in `app/prompts/` as files.
 - No real patient data, anywhere. Sample documents are fake.
 - No patient identifiers are stored; conversations are anonymous.
@@ -267,5 +327,8 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 | Embedding model and its dimension | Phase 1 | OpenAI `text-embedding-3-small`, 1536 |
 | Chat model | Phase 2 | Set through `LLM_MODEL` in `.env` |
 | Sync or async database driver | Phase 0 | **Decided:** async (`asyncpg`) |
+| Staff auth | Phase 0.5 | **Decided:** Clerk, one organization per clinic |
+| Exact Clerk token claim names (org ID and role) | Phase 0.5 | Check Clerk's current session token docs when building |
+| Conversation retention period | Phase 7 | 90 days |
 | Reranker | Phase 7 | Off, unless evals show a clear gain |
 | Hosting | Phase 7 | To be decided |
