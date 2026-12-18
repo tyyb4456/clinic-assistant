@@ -3,10 +3,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, documents, health, patient
+from app.api import admin, chat, documents, health, patient
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.db.session import engine
+from app.prompts import get_prompts
 
 settings = get_settings()
 setup_logging(settings.log_level)
@@ -14,6 +15,7 @@ setup_logging(settings.log_level)
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    get_prompts()  # read the prompt files now, so a missing one stops startup
     yield
     await engine.dispose()
 
@@ -30,5 +32,6 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(patient.router)
+app.include_router(chat.router)
 app.include_router(admin.router)
 app.include_router(documents.router)

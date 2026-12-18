@@ -15,7 +15,7 @@ Each clinic's data is isolated by Postgres row-level security; see [docs/DATABAS
 Only the database runs in Docker. The backend and frontend run in your terminal.
 
 ```bash
-cp .env.example .env                    # then fill in CLERK_ISSUER, CLERK_SECRET_KEY and GOOGLE_API_KEY
+cp .env.example .env                    # then fill in CLERK_ISSUER, CLERK_SECRET_KEY, GOOGLE_API_KEY and XKIRO_API_KEY
 cp frontend/.env.example frontend/.env  # then fill in VITE_CLERK_PUBLISHABLE_KEY
 
 # 1. Database (Postgres + pgvector on localhost:5433)
@@ -58,6 +58,21 @@ uv run python -m scripts.reset_demo --slug demo-clinic    # show what would be w
 ```
 
 Staff upload documents through `/admin/documents` (see http://localhost:8000/docs). Each upload is processed in the background: `pending` → `processing` → `ready` (or `failed`, with the reason; `POST /admin/documents/{id}/retry` tries again).
+
+## Chat (patients)
+
+Answers come from the clinic's documents only, through any OpenAI-compatible LLM. Set `XKIRO_API_KEY` (or `LLM_API_KEY`), `LLM_BASE_URL`, `LLM_MODEL` and optionally `LLM_FALLBACK_MODELS` in `.env`.
+
+```bash
+# Start a patient session, then ask; the answer streams back as server-sent events
+TOKEN=$(curl -s -X POST localhost:8000/c/demo-clinic/sessions | python -c "import sys,json;print(json.load(sys.stdin)['session_token'])")
+curl -N -X POST localhost:8000/c/demo-clinic/chat -H "X-Session-Token: $TOKEN" \
+     -H "Content-Type: application/json" -d '{"message": "What is Dr. Ahmed'"'"'s fee?"}'
+```
+
+The stream sends `token` events (`{"text": ...}`) as the answer is written, then one `done` event with `message_id`, `answer_status` (`answered` or `not_in_docs`), `content` and `citations`. If the answer cannot be produced it sends an `error` event instead. Questions the documents don't cover are logged in `unanswered_questions` for the owner. Every LLM call is logged as `llm_call` with model, tokens, cost and latency, and each answer's totals are saved on its message.
+
+Prompts are files in `backend/app/prompts/`.
 
 ## Checks
 

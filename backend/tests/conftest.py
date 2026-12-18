@@ -52,6 +52,8 @@ def pytest_configure(config) -> None:
     # Uploads go to a throwaway folder; no test may call the real embedding API
     os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="clinic-test-uploads-")
     os.environ["GOOGLE_API_KEY"] = ""
+    # ...nor the real LLM API (LLM_API_KEY wins over XKIRO_API_KEY from .env)
+    os.environ["LLM_API_KEY"] = ""
     get_settings.cache_clear()
 
     asyncio.run(_recreate_database(owner_url))
@@ -230,3 +232,46 @@ async def app_session():
 
     async with SessionLocal() as session:
         yield session
+
+
+SAMPLE_DIR = BACKEND_DIR / "data" / "sample_clinic"
+SAMPLE_FILES = {
+    "fees.pdf": ("Fee Schedule", "fees"),
+    "doctor_timings.pdf": ("Doctor Timings", "timings"),
+    "test_preparation.pdf": ("Test Preparation", "test_prep"),
+    "appointment_policy.docx": ("Appointment and Follow-up Policy", "policies"),
+    "faq_ur.txt": ("FAQ (Urdu)", "faq"),
+}
+
+
+@dataclass
+class SampleClinic:
+    id: uuid.UUID
+    slug: str
+    documents: dict[str, uuid.UUID]  # filename -> document id
+
+
+@pytest.fixture(scope="session")
+async def sample_clinic(owner_engine):
+    """A clinic with the fake sample documents ingested (bag-of-words embeddings)."""
+    from sqlalchemy import text
+
+    from tests.fakes import ingest
+
+    slug = f"sample-{uuid.uuid4().hex[:8]}"
+    async with owner_engine.begin() as conn:
+        clinic_id = await conn.scalar(
+            text(
+                "INSERT INTO clinics (name, slug, handoff_contact) "
+                "VALUES ('Sample Clinic', :slug, '0300-0000000') RETURNING id"
+            ),
+            {"slug": slug},
+        )
+    files = {
+        name: (title, category, (SAMPLE_DIR / name).read_bytes())
+        for name, (title, category) in SAMPLE_FILES.items()
+    }
+    documents = await ingest(clinic_id, files)
+    yield SampleClinic(id=clinic_id, slug=slug, documents=documents)
+    async with owner_engine.begin() as conn:
+        await conn.execute(text("DELETE FROM clinics WHERE id = :id"), {"id": clinic_id})

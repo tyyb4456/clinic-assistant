@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -25,9 +25,20 @@ class Settings(BaseSettings):
     # Password the migration gives the clinic_app role. Must match DATABASE_URL.
     app_db_password: str = "clinic_app"
 
-    # LLM (Phase 2 onwards)
-    openai_api_key: str = ""
+    # LLM: any OpenAI-compatible API (e.g. xkiro). Model names come from .env, never code.
+    # The key is read from LLM_API_KEY, or XKIRO_API_KEY if that is unset. Deliberately not
+    # OPENAI_API_KEY: a machine-wide one would silently override the key in .env.
+    llm_api_key: str = Field(
+        default="", validation_alias=AliasChoices("LLM_API_KEY", "XKIRO_API_KEY")
+    )
+    llm_base_url: str = ""  # empty = OpenAI itself
     llm_model: str = ""
+    llm_fallback_models: str = ""  # comma-separated, tried in order if the main model fails
+    llm_timeout_seconds: float = 60.0
+    llm_max_retries: int = 2  # per model, on rate limits and server errors
+    # USD per million tokens, as JSON: {"model": [input, output]}. Models ending in ":free"
+    # cost 0; any other model without a price is recorded with an unknown (NULL) cost.
+    llm_prices: dict[str, tuple[float, float]] = Field(default_factory=dict)
 
     # Embeddings: Google Gemini. The vector size is fixed by the chunks.embedding column
     # (app.db.models.EMBEDDING_DIM); changing the model's size needs a migration.
@@ -52,6 +63,11 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return _split(self.cors_origins)
+
+    @property
+    def llm_model_list(self) -> list[str]:
+        """The main model first, then the fallbacks."""
+        return [m for m in [self.llm_model.strip(), *_split(self.llm_fallback_models)] if m]
 
     @property
     def clerk_authorized_party_list(self) -> list[str]:

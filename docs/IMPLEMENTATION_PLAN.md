@@ -36,7 +36,7 @@ A chat assistant that answers patient questions using only the clinic's own docu
 | Backend | FastAPI, Python 3.12, managed with **uv** | `pyproject.toml` + `uv.lock`, not `requirements.txt` |
 | Agent | LangGraph | One graph: language, safety, retrieve, grade, answer |
 | Embeddings | Google `gemini-embedding-001` through `langchain-google-genai`, 3072 dimensions | Stored as `halfvec(3072)`. Model name comes from `.env` |
-| LLM | Through LangChain (provider to be confirmed in Phase 2) | Model names come from `.env`, never hardcoded |
+| LLM | Any OpenAI-compatible API through `langchain-openai` (xkiro, free Qwen model) | Model names, base URL and fallbacks come from `.env`, never hardcoded |
 | Database | PostgreSQL 17 + pgvector, image `pgvector/pgvector:pg17` | Already on this machine |
 | Migrations | Alembic + SQLAlchemy 2.x | |
 | Background jobs | FastAPI `BackgroundTasks` | Add `redis:7.4-alpine` only if we outgrow this |
@@ -193,14 +193,16 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 **Goal:** Ask a question through the API and get a correct answer that cites its sources.
 
 **Tasks**
-- [ ] `services/retrieval/hybrid.py`: the hybrid SQL from `DATABASE_SCHEMA.md` (vector + keyword, merged with RRF), always filtered by `clinic_id` and `is_active`
-- [ ] `services/llm.py`: one client wrapper that records model, tokens, cost and latency for every call
-- [ ] `agents/state.py`, `agents/graph.py`, and the nodes `retrieve`, `grade_context`, `generate_answer`, `not_in_docs`
-- [ ] Prompts as files in `app/prompts/` (`system.md`, `answer.md`), loaded at startup
-- [ ] `api/chat.py`: `POST /c/{slug}/chat` streaming over SSE, using the patient session from Phase 0.5 (tokens first, then a final event with citations and `answer_status`)
-- [ ] Save `conversations`, `messages` (with tokens, cost, latency) and `message_citations`
-- [ ] `not_in_docs` writes to `unanswered_questions`; a repeat question increments `occurrences`
-- [ ] Tests: `test_retrieval.py` ("consultation fee" finds the fee chunk; "fasting for sugar test" finds the test prep chunk)
+- [x] `services/retrieval/hybrid.py`: the hybrid SQL from `DATABASE_SCHEMA.md` (vector + keyword, merged with RRF), always filtered by `clinic_id` and `is_active`
+- [x] `services/llm.py`: one client wrapper that records model, tokens, cost and latency for every call
+- [x] **Decide the chat model:** any OpenAI-compatible API through `langchain-openai`; xkiro with `qwen/qwen3.7-max:free` and a fallback model, all from `.env`
+- [x] `agents/state.py`, `agents/graph.py`, and the nodes `retrieve`, `grade_context`, `generate_answer`, `not_in_docs`
+- [x] Prompts as files in `app/prompts/` (`system.md`, `answer.md`, plus `grade.md` and `not_in_docs.md`), loaded at startup
+- [x] `api/chat.py`: `POST /c/{slug}/chat` streaming over SSE, using the patient session from Phase 0.5 (tokens first, then a final event with citations and `answer_status`)
+- [x] Save `conversations`, `messages` (with tokens, cost, latency) and `message_citations`
+- [x] `not_in_docs` writes to `unanswered_questions`; a repeat question increments `occurrences`
+- [x] Tests: `test_retrieval.py` ("consultation fee" finds the fee chunk; "fasting for sugar test" finds the test prep chunk)
+- [x] Also: `test_llm.py` (streaming, fallback, cost) and `test_chat.py` (SSE, saved rows, unanswered log, session checks)
 
 **Done when**
 - "What is Dr. Ahmed's fee?" returns the right amount with a citation to the fee document
@@ -330,7 +332,7 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 | Decision | Needed by | Default if nobody objects |
 |---|---|---|
 | Embedding model and its dimension | Phase 1 | **Decided:** Google `gemini-embedding-001`, 3072, stored as `halfvec` |
-| Chat model | Phase 2 | Set through `LLM_MODEL` in `.env` |
+| Chat model | Phase 2 | **Decided:** xkiro (OpenAI-compatible), `LLM_MODEL=qwen/qwen3.7-max:free`, fallback in `LLM_FALLBACK_MODELS` |
 | Sync or async database driver | Phase 0 | **Decided:** async (`asyncpg`) |
 | Staff auth | Phase 0.5 | **Decided:** Clerk, one organization per clinic |
 | Exact Clerk token claim names (org ID and role) | Phase 0.5 | **Decided:** v2 `o.id` / `o.rol` (role without `org:`), v1 `org_id` / `org_role` also accepted |

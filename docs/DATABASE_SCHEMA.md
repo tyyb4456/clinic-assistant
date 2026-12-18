@@ -346,20 +346,29 @@ WITH vec AS (
 ),
 kw AS (
     SELECT id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(tsv, q) DESC) AS rnk
-    FROM chunks, plainto_tsquery('simple', :query_text) q
+    FROM chunks, to_tsquery('simple', :keyword_query) q     -- e.g. 'dr | ahmed | fee'
     WHERE clinic_id = :clinic_id AND is_active AND tsv @@ q
     ORDER BY ts_rank_cd(tsv, q) DESC
     LIMIT 20
 )
-SELECT c.id, c.content, c.page_number, c.document_id,
+SELECT c.id, c.document_id, d.title AS document_title, c.content, c.page_number,
+       c.section_title,
        COALESCE(1.0 / (60 + vec.rnk), 0) + COALESCE(1.0 / (60 + kw.rnk), 0) AS rrf_score
 FROM chunks c
+JOIN documents d ON d.clinic_id = c.clinic_id AND d.id = c.document_id
 LEFT JOIN vec ON vec.id = c.id
 LEFT JOIN kw  ON kw.id  = c.id
-WHERE vec.id IS NOT NULL OR kw.id IS NOT NULL
-ORDER BY rrf_score DESC
-LIMIT 8;   -- then rerank these down to the top 3-5
+WHERE c.clinic_id = :clinic_id AND d.clinic_id = :clinic_id
+  AND c.is_active AND d.is_active
+  AND (vec.id IS NOT NULL OR kw.id IS NOT NULL)
+ORDER BY rrf_score DESC, c.id
+LIMIT 8;   -- grade_context then keeps the ones that answer the question (at most 5)
 ```
+
+Built in `backend/app/services/retrieval/hybrid.py`. Two details:
+
+- **Keyword side ORs the words.** `plainto_tsquery` ANDs every word, and a natural question ("What is Dr. Ahmed's fee?") almost never has all its words in one chunk, so the keyword side would usually find nothing. The app keeps the question's letters-and-digits words, drops a short English and Roman Urdu stopword list, and joins them with `|`. Chunks that match more words still rank higher. `'simple'` does no stemming ("fee" does not match "fees"); the vector side covers that.
+- **Iterative index scans.** The query runs after `SET LOCAL hnsw.iterative_scan = relaxed_order`, so the shared HNSW index keeps scanning until it finds enough of this clinic's chunks.
 
 ## How the key features map to the schema
 
