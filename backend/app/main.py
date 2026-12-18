@@ -7,7 +7,7 @@ from app.api import admin, chat, documents, health, patient
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.db.session import engine
-from app.prompts import get_prompts
+from app.prompts import get_prompts, get_replies
 
 settings = get_settings()
 setup_logging(settings.log_level)
@@ -16,6 +16,7 @@ setup_logging(settings.log_level)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     get_prompts()  # read the prompt files now, so a missing one stops startup
+    get_replies()
     yield
     await engine.dispose()
 

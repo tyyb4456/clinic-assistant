@@ -1,8 +1,10 @@
 """One chat turn: save the question, run the graph (streaming its tokens), save the answer.
 
 Each database step uses its own short session, scoped to the clinic with set_tenant, so no
-transaction stays open while the LLM is answering. The answer, its citations and, for an
-unanswered question, the entry in `unanswered_questions` are saved in one transaction.
+transaction stays open while the LLM is answering. The answer, its citations, the
+language and intent of both messages and, for a question that was not answered from the
+documents (not_in_docs or handed_off), the entry in `unanswered_questions` are saved in one
+transaction.
 
 If the patient disconnects mid-answer, the question is saved and the answer is not.
 """
@@ -25,12 +27,15 @@ from app.agents.state import ChatDeps, ChatState
 from app.db.models import Clinic, Conversation, Message, MessageCitation, UnansweredQuestion
 from app.db.session import SessionLocal, set_tenant
 from app.services.ingestion.embedder import Embedder, EmbeddingError
+from app.services.language import LANGUAGES
 from app.services.llm import LLMCall, LLMClient, LLMError
 
 log = logging.getLogger(__name__)
 
 SAMPLE_MAX_LENGTH = 500
 FAILED_REPLY = "Sorry, something went wrong on our side. Please try again in a moment."
+# Replies the owner should see in the unanswered list; the status is also the reason
+LOGGED_STATUSES = frozenset({"not_in_docs", "handed_off"})
 
 
 @dataclass(frozen=True)
@@ -58,12 +63,18 @@ async def run_turn(
             clinic_id=clinic_id,
             clinic_name=clinic.name,
             handoff_contact=clinic.handoff_contact,
+            emergency_message=clinic.emergency_message,
+            default_language=(
+                clinic.default_language if clinic.default_language in LANGUAGES else "en"
+            ),
             llm=llm,
             embedder=embedder,
             session_factory=session_factory,
         )
+        question_id = uuid.uuid4()
         session.add(
             Message(
+                id=question_id,
                 clinic_id=clinic_id,
                 conversation_id=conversation_id,
                 role="user",
@@ -96,7 +107,7 @@ async def run_turn(
     async with session_factory() as session:
         await set_tenant(session, clinic_id)
         message = await _save_answer(
-            session, clinic_id, conversation_id, question, final, latency_ms
+            session, clinic_id, conversation_id, question_id, question, final, latency_ms
         )
         await session.commit()
 
@@ -105,6 +116,8 @@ async def run_turn(
         {
             "message_id": str(message.id),
             "answer_status": final["answer_status"],
+            "intent": final.get("intent"),
+            "language": final.get("language"),
             "content": final["answer"],
             "citations": [
                 {
@@ -125,16 +138,26 @@ async def _save_answer(
     session: AsyncSession,
     clinic_id: uuid.UUID,
     conversation_id: uuid.UUID,
+    question_id: uuid.UUID,
     question: str,
     final: ChatState,
     latency_ms: int,
 ) -> Message:
     calls = final.get("llm_calls", [])
+    language, intent = final.get("language"), final.get("intent")
+    # The question's language and intent are known only now; both messages carry them
+    await session.execute(
+        update(Message)
+        .where(Message.clinic_id == clinic_id, Message.id == question_id)
+        .values(language=language, intent=intent)
+    )
     message = Message(
         clinic_id=clinic_id,
         conversation_id=conversation_id,
         role="assistant",
         content=final["answer"],
+        language=language,
+        intent=intent,
         answer_status=final["answer_status"],
         model=calls[-1].model if calls else None,
         input_tokens=_total(c.input_tokens for c in calls),
@@ -155,8 +178,10 @@ async def _save_answer(
                 score=chunk.score,
             )
         )
-    if final["answer_status"] == "not_in_docs":
-        await log_unanswered(session, clinic_id, question, reason="not_in_docs")
+    if final["answer_status"] in LOGGED_STATUSES:
+        await log_unanswered(
+            session, clinic_id, question, reason=final["answer_status"], language=language
+        )
     await _touch_conversation(session, clinic_id, conversation_id)
     return message
 

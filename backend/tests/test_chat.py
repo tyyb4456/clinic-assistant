@@ -4,60 +4,22 @@ The LLM and the embedder are fakes; the graph, retrieval SQL and database writes
 """
 
 import pytest
-from httpx import ASGITransport, AsyncClient
-from sqlalchemy import text
 
-from app.api.chat import require_llm, require_query_embedder
+from app.api.chat import require_query_embedder
 from app.main import app
 from app.services.chat import mask_identifiers, normalize_question
-from app.services.llm import LLMClient
-from tests.fakes import BagOfWordsEmbedder, FakeChatModel, grade_reply, parse_sse
+from tests.chat_helpers import ask, new_session, rows, use_model
+from tests.fakes import BagOfWordsEmbedder, ScriptedModel
 
 FEE_ANSWER = "Dr. Ahmed Raza's first visit fee is Rs 2,000."
 
 
-class ScriptedModel(FakeChatModel):
-    """Grades by keyword, then answers with a fixed text."""
-
-    def __init__(self, keyword: str, answer: str = FEE_ANSWER, **kwargs) -> None:
-        super().__init__(
-            lambda prompt: grade_reply(prompt, keyword) if '"relevant"' in prompt else answer,
-            **kwargs,
-        )
-
-
-@pytest.fixture
-async def chat_client():
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
-        yield c
-    app.dependency_overrides.clear()
-
-
-def use_model(model: FakeChatModel) -> None:
-    llm = LLMClient([("fake-model", model)], prices={"fake-model": (1.0, 2.0)})
-    app.dependency_overrides[require_llm] = lambda: llm
-    app.dependency_overrides[require_query_embedder] = BagOfWordsEmbedder
-
-
-async def new_session(client, slug) -> dict:
-    response = await client.post(f"/c/{slug}/sessions")
-    return {"X-Session-Token": response.json()["session_token"]}
-
-
-async def ask(client, slug, headers, message: str):
-    response = await client.post(f"/c/{slug}/chat", headers=headers, json={"message": message})
-    assert response.status_code == 200, response.text
-    assert response.headers["content-type"].startswith("text/event-stream")
-    return parse_sse(response.text)
-
-
-async def rows(owner_engine, sql: str, **params) -> list:
-    async with owner_engine.connect() as conn:
-        return (await conn.execute(text(sql), params)).all()
+def fee_model(keyword: str, answer: str = FEE_ANSWER, **kwargs) -> ScriptedModel:
+    return ScriptedModel(keyword, answer, **kwargs)
 
 
 async def test_fee_question_is_answered_with_a_citation(chat_client, sample_clinic, owner_engine):
-    use_model(ScriptedModel(keyword="2,000"))
+    use_model(fee_model(keyword="2,000"))
     headers = await new_session(chat_client, sample_clinic.slug)
 
     events = await ask(chat_client, sample_clinic.slug, headers, "What is Dr. Ahmed's fee?")
@@ -85,7 +47,7 @@ async def test_fee_question_is_answered_with_a_citation(chat_client, sample_clin
         "answered",
     )
     assert message.model == "fake-model"
-    assert message.input_tokens > 0 and message.output_tokens > 0  # grade + answer calls
+    assert message.input_tokens > 0 and message.output_tokens > 0  # safety + grade + answer
     assert message.cost_usd > 0
     assert message.latency_ms >= 0
 
@@ -109,13 +71,14 @@ async def test_fee_question_is_answered_with_a_citation(chat_client, sample_clin
 
 
 async def test_answer_prompt_contains_only_the_relevant_passages(chat_client, sample_clinic):
-    model = ScriptedModel(keyword="8 to 10 hours", answer="Fast for 8 to 10 hours.")
+    model = fee_model(keyword="8 to 10 hours", answer="Fast for 8 to 10 hours.")
     use_model(model)
     headers = await new_session(chat_client, sample_clinic.slug)
 
     await ask(chat_client, sample_clinic.slug, headers, "fasting for sugar test")
 
-    grade_prompt, answer_prompt = model.prompts
+    safety_prompt, grade_prompt, answer_prompt = model.prompts
+    assert "fasting for sugar test" in safety_prompt
     assert "fasting for sugar test" in grade_prompt
     assert "8 to 10 hours" in answer_prompt
     assert "Sample Clinic" in answer_prompt  # system prompt names the clinic
@@ -123,7 +86,7 @@ async def test_answer_prompt_contains_only_the_relevant_passages(chat_client, sa
 
 
 async def test_uncovered_question_is_logged_and_counted(chat_client, sample_clinic, owner_engine):
-    use_model(ScriptedModel(keyword="no passage contains this"))
+    use_model(fee_model(keyword="no passage contains this"))
     headers = await new_session(chat_client, sample_clinic.slug)
 
     first = await ask(chat_client, sample_clinic.slug, headers, "Do you have car parking?")
@@ -148,7 +111,7 @@ async def test_uncovered_question_is_logged_and_counted(chat_client, sample_clin
 
 
 async def test_llm_failure_sends_an_error_event(chat_client, sample_clinic, owner_engine):
-    use_model(ScriptedModel(keyword="x", fail=RuntimeError("401 Invalid API key")))
+    use_model(fee_model(keyword="x", fail=RuntimeError("401 Invalid API key")))
     headers = await new_session(chat_client, sample_clinic.slug)
 
     events = await ask(chat_client, sample_clinic.slug, headers, "What are the timings?")
@@ -164,7 +127,7 @@ async def test_llm_failure_sends_an_error_event(chat_client, sample_clinic, owne
 
 
 async def test_chat_needs_this_clinics_session(chat_client, sample_clinic, clinics):
-    use_model(ScriptedModel(keyword="x"))
+    use_model(fee_model(keyword="x"))
     a, _ = clinics
     url = f"/c/{sample_clinic.slug}/chat"
     body = {"message": "fee?"}
@@ -177,7 +140,7 @@ async def test_chat_needs_this_clinics_session(chat_client, sample_clinic, clini
 
 @pytest.mark.parametrize("message", ["", "   ", "x" * 1001])
 async def test_message_must_be_sensible(chat_client, sample_clinic, message):
-    use_model(ScriptedModel(keyword="x"))
+    use_model(fee_model(keyword="x"))
     headers = await new_session(chat_client, sample_clinic.slug)
     response = await chat_client.post(
         f"/c/{sample_clinic.slug}/chat", headers=headers, json={"message": message}

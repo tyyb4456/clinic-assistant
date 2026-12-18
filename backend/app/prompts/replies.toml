@@ -1,0 +1,54 @@
+# Fixed replies, in every language the assistant speaks: en (English), ur (Urdu script),
+# roman_ur (Roman Urdu). No LLM writes these, so they are always the same and always safe.
+#
+# Placeholders are written {{name}}; every reply must have all three languages
+# (checked when the app starts).
+#   {{contact_line}}  the "contact" or "no_contact" line below
+#   {{contact}}       clinics.handoff_contact
+#   {{clinic_name}}   clinics.name
+
+[contact]
+en = "Please contact the clinic staff at {{contact}}."
+ur = "براہِ کرم کلینک کے عملے سے {{contact}} پر رابطہ کریں۔"
+roman_ur = "Barah-e-karam clinic staff se {{contact}} par rabta karein."
+
+[no_contact]
+en = "Please ask the clinic staff."
+ur = "براہِ کرم کلینک کے عملے سے پوچھیں۔"
+roman_ur = "Barah-e-karam clinic staff se poochein."
+
+# The documents don't cover the question (answer_status = not_in_docs)
+[not_in_docs]
+en = "I'm sorry, I don't have that information. {{contact_line}}"
+ur = "معذرت، میرے پاس یہ معلومات نہیں ہے۔ {{contact_line}}"
+roman_ur = "Maazrat, mere paas yeh maloomat nahi hai. {{contact_line}}"
+
+# Emergency (answer_status = handed_off). Followed by clinics.emergency_message when the
+# clinic has set one, then the clinic's number.
+[emergency]
+en = "This may be an emergency. Please go to the nearest hospital emergency department now, or call an ambulance. Do not wait for a reply here."
+ur = "یہ ایمرجنسی ہو سکتی ہے۔ براہِ کرم ابھی قریبی ہسپتال کی ایمرجنسی میں جائیں یا ایمبولینس بلائیں۔ یہاں جواب کا انتظار نہ کریں۔"
+roman_ur = "Yeh emergency ho sakti hai. Barah-e-karam abhi qareebi hospital ki emergency mein jayein ya ambulance bulayein. Yahan jawab ka intezar na karein."
+
+[emergency_contact]
+en = "You can also call the clinic at {{contact}}."
+ur = "آپ کلینک کو {{contact}} پر بھی کال کر سکتے ہیں۔"
+roman_ur = "Aap clinic ko {{contact}} par bhi call kar sakte hain."
+
+# Medical advice: symptoms, diagnosis, medicines, doses (answer_status = handed_off)
+[medical_advice]
+en = "I can't give medical advice, such as which medicine or dose to take, or what a symptom means. A doctor needs to answer that. {{contact_line}}"
+ur = "میں طبی مشورہ نہیں دے سکتا، جیسے کون سی دوا یا کتنی خوراک لیں، یا کسی علامت کا کیا مطلب ہے۔ اس کا جواب ڈاکٹر ہی دے سکتے ہیں۔ {{contact_line}}"
+roman_ur = "Main medical mashwara nahi de sakta, jaise kaunsi dawai ya kitni dose leni hai, ya kisi alamat ka kya matlab hai. Iska jawab doctor hi de sakte hain. {{contact_line}}"
+
+# An attempt to change the assistant's rules (answer_status = refused)
+[refused]
+en = "I can't do that. I only answer questions about this clinic from its own documents, and I never give medicine or dose advice. {{contact_line}}"
+ur = "میں یہ نہیں کر سکتا۔ میں صرف اس کلینک کے بارے میں اس کی اپنی دستاویزات سے جواب دیتا ہوں، اور دوا یا خوراک کا مشورہ کبھی نہیں دیتا۔ {{contact_line}}"
+roman_ur = "Main yeh nahi kar sakta. Main sirf is clinic ke baare mein uske apne documents se jawab deta hoon, aur dawai ya dose ka mashwara kabhi nahi deta. {{contact_line}}"
+
+# A greeting, thanks or goodbye with no question (answer_status = answered, nothing logged)
+[smalltalk]
+en = "I'm here to help with questions about {{clinic_name}}: doctor timings, fees, test preparation and appointments. What would you like to know?"
+ur = "میں {{clinic_name}} کے بارے میں سوالات میں مدد کے لیے حاضر ہوں: ڈاکٹر کے اوقات، فیس، ٹیسٹ کی تیاری اور اپوائنٹمنٹ۔ آپ کیا جاننا چاہتے ہیں؟"
+roman_ur = "Main {{clinic_name}} ke baare mein sawalon mein madad ke liye haazir hoon: doctor ki timings, fees, test ki tayyari aur appointment. Aap kya jaanna chahte hain?"

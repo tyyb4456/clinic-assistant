@@ -3,14 +3,13 @@
 The passages picked here are the ones the answer is written from, and the ones cited.
 """
 
-import json
 import logging
-import re
 
 from langchain_core.messages import HumanMessage
 from langgraph.runtime import Runtime
 
-from app.agents.nodes.passages import format_passages
+from app.agents.nodes.json_reply import json_objects
+from app.agents.nodes.passages import english_hint, format_passages
 from app.agents.state import ChatDeps, ChatState
 from app.prompts import render
 from app.services.retrieval.hybrid import RetrievedChunk
@@ -18,7 +17,6 @@ from app.services.retrieval.hybrid import RetrievedChunk
 log = logging.getLogger(__name__)
 
 MAX_CONTEXT = 5
-_JSON_OBJECT = re.compile(r"\{.*?\}", re.DOTALL)
 
 
 async def grade_context(state: ChatState, runtime: Runtime[ChatDeps]) -> ChatState:
@@ -28,7 +26,10 @@ async def grade_context(state: ChatState, runtime: Runtime[ChatDeps]) -> ChatSta
 
     deps = runtime.context
     prompt = render(
-        deps.prompts.grade, question=state["question"], passages=format_passages(retrieved)
+        deps.prompts.grade,
+        question=state["question"],
+        english=english_hint(state),
+        passages=format_passages(retrieved),
     )
     result = await deps.llm.complete([HumanMessage(prompt)], purpose="grade")
     return {"context": pick_relevant(result.text, retrieved), "llm_calls": [result.call]}
@@ -47,11 +48,8 @@ def pick_relevant(reply: str, retrieved: list[RetrievedChunk]) -> list[Retrieved
 
 
 def _parse_numbers(reply: str) -> list[int] | None:
-    for match in _JSON_OBJECT.finditer(reply):
-        try:
-            value = json.loads(match.group(0)).get("relevant")
-        except (ValueError, AttributeError):
-            continue
+    for obj in json_objects(reply):
+        value = obj.get("relevant")
         if isinstance(value, list) and all(
             isinstance(n, int) and not isinstance(n, bool) for n in value
         ):

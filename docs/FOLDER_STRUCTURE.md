@@ -53,7 +53,8 @@ clinic-assistant/
 │   │   │   │   ├── hybrid.py     # vector + keyword search, merged with RRF
 │   │   │   │   └── reranker.py
 │   │   │   ├── llm.py            # model client, token + cost tracking
-│   │   │   └── language.py       # English / Urdu / Roman Urdu detection
+│   │   │   ├── language.py       # English / Urdu / Roman Urdu detection
+│   │   │   └── safety.py         # emergency / medicine / rule-change keyword lists
 │   │   │
 │   │   ├── agents/               # LangGraph
 │   │   │   ├── graph.py          # wires the nodes together
@@ -65,12 +66,15 @@ clinic-assistant/
 │   │   │       ├── grade_context.py    # is the retrieved text enough to answer?
 │   │   │       ├── generate_answer.py  # answer + citations
 │   │   │       ├── not_in_docs.py      # honest "I don't know" + log it
-│   │   │       └── handoff.py          # route to staff
+│   │   │       ├── handoff.py          # route to staff (emergency, medical advice, refused)
+│   │   │       └── smalltalk.py        # greeting / thanks: what the assistant can help with
 │   │   │
 │   │   ├── prompts/              # prompts as .md/.txt, not hardcoded
 │   │   │   ├── system.md
-│   │   │   ├── safety.md
-│   │   │   └── answer.md
+│   │   │   ├── safety.md         # intent, language tie-break, English rewrite (one call)
+│   │   │   ├── grade.md
+│   │   │   ├── answer.md
+│   │   │   └── replies.toml      # fixed replies in en / ur / roman_ur
 │   │   │
 │   │   └── workers/
 │   │       └── ingest_task.py    # background ingestion (FastAPI BackgroundTasks to start)

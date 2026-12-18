@@ -70,9 +70,26 @@ curl -N -X POST localhost:8000/c/demo-clinic/chat -H "X-Session-Token: $TOKEN" \
      -H "Content-Type: application/json" -d '{"message": "What is Dr. Ahmed'"'"'s fee?"}'
 ```
 
-The stream sends `token` events (`{"text": ...}`) as the answer is written, then one `done` event with `message_id`, `answer_status` (`answered` or `not_in_docs`), `content` and `citations`. If the answer cannot be produced it sends an `error` event instead. Questions the documents don't cover are logged in `unanswered_questions` for the owner. Every LLM call is logged as `llm_call` with model, tokens, cost and latency, and each answer's totals are saved on its message.
+The stream sends `token` events (`{"text": ...}`) as the answer is written, then one `done` event with `message_id`, `answer_status`, `intent`, `language` (`en`, `ur` or `roman_ur`), `content` and `citations`. If the answer cannot be produced it sends an `error` event instead.
 
-Prompts are files in `backend/app/prompts/`.
+| `answer_status` | When | Logged in `unanswered_questions` |
+|---|---|---|
+| `answered` | Answered from the documents (or a greeting) | No |
+| `not_in_docs` | The documents don't cover it | Yes, reason `not_in_docs` |
+| `handed_off` | Emergency (`intent` = `emergency`: "seek urgent care now") or medical advice (`intent` = `medical_advice`: "a doctor needs to answer that"), with the clinic's `handoff_contact` | Yes, reason `handed_off` |
+| `refused` | The message tried to change the assistant's rules | No |
+
+How a message is handled (`backend/app/agents/graph.py`):
+1. **Language**: Urdu by script, Roman Urdu vs English by word lists (`services/language.py`). Every reply is in the patient's language.
+2. **Safety keywords** (`services/safety.py`), no LLM: emergency terms in all three languages always win; then attempts to change the rules; then medicine and dose questions.
+3. **One LLM call** (`prompts/safety.md`) for everything else: intent, rule-change attempts, the language when the word lists can't tell, and an English rewrite of an Urdu or Roman Urdu question.
+4. **Retrieval** with the question as written plus the English rewrite, then grading and the answer.
+
+An answered question makes 3 LLM calls (safety, grade, answer), about 12-16 s on the free model. A keyword handoff makes none and replies at once.
+
+Every LLM call is logged as `llm_call` with purpose, model, tokens, cost and latency, and each answer's totals are saved on its message.
+
+Prompts are files in `backend/app/prompts/`. The fixed replies (emergency, medical advice, refused, not in the documents, greeting) are in `replies.toml`, in all three languages.
 
 ## Checks
 

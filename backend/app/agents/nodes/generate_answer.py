@@ -1,7 +1,7 @@
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.runtime import Runtime
 
-from app.agents.nodes.passages import format_passages
+from app.agents.nodes.passages import LANGUAGE_NAMES, english_hint, format_passages
 from app.agents.state import ChatDeps, ChatState
 from app.prompts import render
 
@@ -14,6 +14,8 @@ async def generate_answer(state: ChatState, runtime: Runtime[ChatDeps]) -> ChatS
             render(
                 deps.prompts.answer,
                 question=state["question"],
+                english=english_hint(state),
+                language_name=LANGUAGE_NAMES[state.get("language", deps.default_language)],
                 passages=format_passages(state["context"]),
             )
         ),

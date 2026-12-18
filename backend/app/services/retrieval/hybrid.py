@@ -11,7 +11,7 @@ that match more words still rank higher.
 
 import re
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -127,3 +127,17 @@ async def hybrid_search(
         )
         for row in rows
     ]
+
+
+def merge_results(*rankings: list[RetrievedChunk], top_k: int = TOP_K) -> list[RetrievedChunk]:
+    """Fuse the results of several searches (e.g. the question as written and its English
+    rewrite). Each search's score is already an RRF score, so adding them up is RRF over
+    all their rankings: a chunk found by both searches rises to the top."""
+    totals: dict[uuid.UUID, float] = {}
+    chunks: dict[uuid.UUID, RetrievedChunk] = {}
+    for ranking in rankings:
+        for chunk in ranking:
+            totals[chunk.id] = totals.get(chunk.id, 0.0) + chunk.score
+            chunks.setdefault(chunk.id, chunk)
+    order = sorted(totals, key=lambda chunk_id: (-totals[chunk_id], str(chunk_id)))
+    return [replace(chunks[chunk_id], score=totals[chunk_id]) for chunk_id in order[:top_k]]

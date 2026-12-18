@@ -4,11 +4,18 @@ Embeddings are a bag-of-words fake (tests/fakes.py), so these tests check the SQ
 search sides, RRF, filters and isolation), not the quality of Gemini's vectors.
 """
 
+import uuid
+
 import pytest
 from sqlalchemy import text
 
 from app.db.session import set_tenant
-from app.services.retrieval.hybrid import hybrid_search, keyword_query
+from app.services.retrieval.hybrid import (
+    RetrievedChunk,
+    hybrid_search,
+    keyword_query,
+    merge_results,
+)
 from tests.fakes import embed, ingest
 
 
@@ -121,3 +128,18 @@ async def test_next_question_uses_the_replaced_fee_list(app_session, owner_engin
 )
 def test_keyword_query(question, expected):
     assert keyword_query(question) == expected
+
+
+def _chunk(name: str, score: float) -> RetrievedChunk:
+    chunk_id = uuid.uuid5(uuid.NAMESPACE_DNS, name)
+    return RetrievedChunk(chunk_id, chunk_id, name, name, None, None, score)
+
+
+def test_merge_results_favours_chunks_both_searches_found():
+    as_written = [_chunk("faq", 0.030), _chunk("fees", 0.020)]
+    english = [_chunk("fees", 0.030), _chunk("timings", 0.025)]
+
+    merged = merge_results(as_written, english, top_k=2)
+
+    assert [c.document_title for c in merged] == ["fees", "faq"]
+    assert merged[0].score == pytest.approx(0.050)

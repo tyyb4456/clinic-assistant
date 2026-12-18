@@ -28,6 +28,17 @@ class BagOfWordsEmbedder:
         return embed(text)
 
 
+class SpyEmbedder(BagOfWordsEmbedder):
+    """Remembers every search query it embedded."""
+
+    def __init__(self) -> None:
+        self.queries: list[str] = []
+
+    async def embed_query(self, text: str) -> list[float]:
+        self.queries.append(text)
+        return embed(text)
+
+
 def embed(text: str) -> list[float]:
     vector = [0.0] * EMBEDDING_DIM
     vector[0] = 0.01  # never all zeros (cosine distance would be undefined)
@@ -108,3 +119,50 @@ async def ingest(clinic_id: uuid.UUID, files: dict[str, tuple[str, str, bytes]],
         status = await ingest_document(clinic_id, ids[filename], embedder)
         assert status == "ready", f"{filename} ended as {status}"
     return ids
+
+
+def safety_reply(
+    intent: str = "info",
+    *,
+    language: str = "en",
+    english: str | None = None,
+    manipulation: bool = False,
+) -> str:
+    """What the safety_check call answers (prompts/safety.md)."""
+    return json.dumps(
+        {"intent": intent, "manipulation": manipulation, "language": language, "english": english},
+        ensure_ascii=False,
+    )
+
+
+def is_safety_prompt(prompt: str) -> bool:
+    return '"manipulation"' in prompt
+
+
+def is_grade_prompt(prompt: str) -> bool:
+    return '"relevant"' in prompt
+
+
+class ScriptedModel(FakeChatModel):
+    """The whole turn: classifies with `safety`, grades by keyword, then answers `answer`."""
+
+    def __init__(
+        self, keyword: str, answer: str = "", *, safety: str | None = None, **kwargs
+    ) -> None:
+        self.safety = safety if safety is not None else safety_reply()
+        self.keyword = keyword
+        self.answer = answer
+        super().__init__(self._reply, **kwargs)
+
+    def _reply(self, prompt: str) -> str:
+        if is_safety_prompt(prompt):
+            return self.safety
+        if is_grade_prompt(prompt):
+            return grade_reply(prompt, self.keyword)
+        return self.answer
+
+    def prompts_for(self, kind: str) -> list[str]:
+        test = {"safety": is_safety_prompt, "grade": is_grade_prompt}.get(kind)
+        if test is not None:
+            return [p for p in self.prompts if test(p)]
+        return [p for p in self.prompts if not is_safety_prompt(p) and not is_grade_prompt(p)]

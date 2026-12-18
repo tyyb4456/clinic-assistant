@@ -102,6 +102,18 @@ async def client(signing_key):
     app.dependency_overrides.clear()
 
 
+@pytest.fixture
+async def chat_client():
+    """API client for the patient chat. Tests choose the fakes with chat_helpers.use_model."""
+    from httpx import ASGITransport, AsyncClient
+
+    from app.main import app
+
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
 @pytest.fixture(scope="session")
 async def owner_engine():
     """Owner connection (bypasses RLS) for seeding and cleanup."""
