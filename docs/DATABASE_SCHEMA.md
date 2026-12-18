@@ -30,7 +30,7 @@ Isolation has three layers. Each one alone would catch most bugs; together they 
 
 | Role | Used by | Row-level security |
 |---|---|---|
-| `clinic` | Alembic migrations, seed and reset scripts | Bypassed (superuser in local Docker) |
+| `clinic` | Alembic migrations, `scripts/` (create clinic, seed, reset) | Bypassed (superuser in local Docker) |
 | `clinic_app` | The API (`DATABASE_URL`) | **Enforced**: not a superuser, not the table owner, no `BYPASSRLS` |
 
 ### How a request sets its clinic
@@ -383,4 +383,6 @@ LIMIT 8;   -- then rerank these down to the top 3-5
 - **Vector search with many clinics:** the HNSW index is shared by all clinics, so filtering by clinic after the index scan can return too few rows. pgvector 0.8's iterative index scans (`SET hnsw.iterative_scan = relaxed_order`) handle this.
 - **Background jobs** (ingestion, evals) set `app.clinic_id` like a request does, and run as `clinic_app`.
 - **Superusers bypass RLS.** Never point the API's `DATABASE_URL` at the `clinic` role.
+- **Hosted Postgres in production:** the migration role is usually not a superuser there. Because tables use `FORCE ROW LEVEL SECURITY`, that role then needs `BYPASSRLS`, or the `SECURITY DEFINER` lookup functions (which run as it) will find no clinics.
+- **Where it is built:** migration `backend/alembic/versions/0002_tenant_isolation.py`; tests in `backend/tests/test_isolation.py`.
 - **Scale:** HNSW is plenty for a demo-sized knowledge base. Nothing here needs changing until you reach hundreds of thousands of chunks.

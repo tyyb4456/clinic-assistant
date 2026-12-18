@@ -12,6 +12,7 @@ from sqlalchemy import (
     Computed,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     Numeric,
@@ -32,13 +33,47 @@ class Base(DeclarativeBase):
     pass
 
 
+# Every table that holds one clinic's data. Each has clinic_id, a row-level security
+# policy (migration 0002) and isolation tests. Add new tenant tables here.
+TENANT_TABLES = (
+    "users",
+    "documents",
+    "chunks",
+    "conversations",
+    "messages",
+    "message_citations",
+    "message_feedback",
+    "unanswered_questions",
+    "eval_questions",
+    "eval_runs",
+    "eval_results",
+)
+
+
+def tenant_unique(table: str) -> UniqueConstraint:
+    """UNIQUE (clinic_id, id): the target of composite foreign keys."""
+    return UniqueConstraint("clinic_id", "id", name=f"uq_{table}_clinic_id")
+
+
+def same_clinic_fk(
+    table: str, column: str, target: str, ondelete: str | None = None
+) -> ForeignKeyConstraint:
+    """(clinic_id, column) -> target (clinic_id, id), so a row can only point to its own clinic."""
+    return ForeignKeyConstraint(
+        ["clinic_id", column],
+        [f"{target}.clinic_id", f"{target}.id"],
+        name=f"fk_{table}_{column}",
+        ondelete=ondelete,
+    )
+
+
 def uuid_pk() -> Mapped[uuid.UUID]:
     return mapped_column(
         UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()")
     )
 
 
-def created_at() -> Mapped[datetime]:
+def timestamp_now() -> Mapped[datetime]:
     return mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
@@ -57,22 +92,31 @@ class Clinic(Base):
     id: Mapped[uuid.UUID] = uuid_pk()
     name: Mapped[str] = mapped_column(Text, nullable=False)
     slug: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    # NULL until linked to its Clerk organization; staff cannot sign in before that
+    clerk_org_id: Mapped[str | None] = mapped_column(Text, unique=True)
     default_language: Mapped[str] = mapped_column(Text, nullable=False, server_default="en")
     handoff_contact: Mapped[str | None] = mapped_column(Text)
     emergency_message: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = created_at()
+    created_at: Mapped[datetime] = timestamp_now()
 
 
 class User(Base):
+    """Mirror of a Clerk organization member. Clerk handles sign-in; no passwords here."""
+
     __tablename__ = "users"
-    __table_args__ = (CheckConstraint("role IN ('owner', 'staff')", name="ck_users_role"),)
+    __table_args__ = (
+        CheckConstraint("role IN ('owner', 'staff')", name="ck_users_role"),
+        UniqueConstraint("clinic_id", "clerk_user_id", name="uq_users_clinic_clerk_user"),
+        tenant_unique("users"),
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     clinic_id: Mapped[uuid.UUID] = clinic_fk()
-    email: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
-    password_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    clerk_user_id: Mapped[str] = mapped_column(Text, nullable=False)
+    email: Mapped[str | None] = mapped_column(Text)
     role: Mapped[str] = mapped_column(Text, nullable=False, server_default="staff")
-    created_at: Mapped[datetime] = created_at()
+    created_at: Mapped[datetime] = timestamp_now()
+    last_seen_at: Mapped[datetime] = timestamp_now()
 
 
 # ─────────────────────────────────────────
@@ -97,6 +141,9 @@ class Document(Base):
             unique=True,
             postgresql_where=text("is_active"),
         ),
+        tenant_unique("documents"),
+        same_clinic_fk("documents", "replaces_document_id", "documents"),
+        same_clinic_fk("documents", "uploaded_by", "users"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -112,13 +159,9 @@ class Document(Base):
     error_message: Mapped[str | None] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-    replaces_document_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("documents.id")
-    )
-    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("users.id")
-    )
-    created_at: Mapped[datetime] = created_at()
+    replaces_document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    uploaded_by: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = timestamp_now()
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
     )
@@ -137,13 +180,13 @@ class Chunk(Base):
         ),
         Index("idx_chunks_tsv", "tsv", postgresql_using="gin"),
         Index("idx_chunks_clinic", "clinic_id", postgresql_where=text("is_active")),
+        tenant_unique("chunks"),
+        same_clinic_fk("chunks", "document_id", "documents", ondelete="CASCADE"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     clinic_id: Mapped[uuid.UUID] = clinic_fk()
-    document_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False
-    )
+    document_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     page_number: Mapped[int | None] = mapped_column(Integer)
@@ -155,7 +198,7 @@ class Chunk(Base):
         TSVECTOR, Computed("to_tsvector('simple', content)", persisted=True)
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
-    created_at: Mapped[datetime] = created_at()
+    created_at: Mapped[datetime] = timestamp_now()
 
 
 # ─────────────────────────────────────────
@@ -166,14 +209,17 @@ class Conversation(Base):
     __table_args__ = (
         CheckConstraint("channel IN ('web','whatsapp')", name="ck_conversations_channel"),
         Index("idx_conversations_clinic", "clinic_id", text("last_message_at DESC")),
+        Index("idx_conversations_session", "clinic_id", "session_id"),
+        tenant_unique("conversations"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     clinic_id: Mapped[uuid.UUID] = clinic_fk()
+    # SHA-256 of the patient's session token, never the token itself
     session_id: Mapped[str] = mapped_column(Text, nullable=False)
     channel: Mapped[str] = mapped_column(Text, nullable=False, server_default="web")
-    started_at: Mapped[datetime] = created_at()
-    last_message_at: Mapped[datetime] = created_at()
+    started_at: Mapped[datetime] = timestamp_now()
+    last_message_at: Mapped[datetime] = timestamp_now()
 
 
 class Message(Base):
@@ -189,13 +235,14 @@ class Message(Base):
             name="ck_messages_answer_status",
         ),
         Index("idx_messages_conversation", "conversation_id", "created_at"),
-        Index("idx_messages_status", "answer_status", text("created_at DESC")),
+        Index("idx_messages_status", "clinic_id", "answer_status", text("created_at DESC")),
+        tenant_unique("messages"),
+        same_clinic_fk("messages", "conversation_id", "conversations", ondelete="CASCADE"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    conversation_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("conversations.id", ondelete="CASCADE"), nullable=False
-    )
+    clinic_id: Mapped[uuid.UUID] = clinic_fk()
+    conversation_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     role: Mapped[str] = mapped_column(Text, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     language: Mapped[str | None] = mapped_column(Text)
@@ -206,35 +253,38 @@ class Message(Base):
     output_tokens: Mapped[int | None] = mapped_column(Integer)
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 6))
     latency_ms: Mapped[int | None] = mapped_column(Integer)
-    created_at: Mapped[datetime] = created_at()
+    created_at: Mapped[datetime] = timestamp_now()
 
 
 class MessageCitation(Base):
     __tablename__ = "message_citations"
-    __table_args__ = (Index("idx_citations_message", "message_id"),)
+    __table_args__ = (
+        Index("idx_citations_message", "message_id"),
+        same_clinic_fk("message_citations", "message_id", "messages", ondelete="CASCADE"),
+        same_clinic_fk("message_citations", "chunk_id", "chunks", ondelete="CASCADE"),
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    message_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("messages.id", ondelete="CASCADE"), nullable=False
-    )
-    chunk_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("chunks.id", ondelete="CASCADE"), nullable=False
-    )
+    clinic_id: Mapped[uuid.UUID] = clinic_fk()
+    message_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    chunk_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     rank: Mapped[int] = mapped_column(Integer, nullable=False)
     score: Mapped[float | None] = mapped_column(REAL)
 
 
 class MessageFeedback(Base):
     __tablename__ = "message_feedback"
-    __table_args__ = (CheckConstraint("rating IN (-1, 1)", name="ck_feedback_rating"),)
+    __table_args__ = (
+        CheckConstraint("rating IN (-1, 1)", name="ck_feedback_rating"),
+        same_clinic_fk("message_feedback", "message_id", "messages", ondelete="CASCADE"),
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    message_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("messages.id", ondelete="CASCADE"), nullable=False
-    )
+    clinic_id: Mapped[uuid.UUID] = clinic_fk()
+    message_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     rating: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     comment: Mapped[str | None] = mapped_column(Text)
-    created_at: Mapped[datetime] = created_at()
+    created_at: Mapped[datetime] = timestamp_now()
 
 
 # ─────────────────────────────────────────
@@ -249,6 +299,7 @@ class UnansweredQuestion(Base):
         CheckConstraint("status IN ('open','resolved','ignored')", name="ck_unanswered_status"),
         UniqueConstraint("clinic_id", "question_normalized", name="uq_unanswered_question"),
         Index("idx_unanswered_open", "clinic_id", "status", text("occurrences DESC")),
+        same_clinic_fk("unanswered_questions", "resolved_by_document_id", "documents"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -259,11 +310,9 @@ class UnansweredQuestion(Base):
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     occurrences: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
     status: Mapped[str] = mapped_column(Text, nullable=False, server_default="open")
-    resolved_by_document_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("documents.id")
-    )
-    first_asked_at: Mapped[datetime] = created_at()
-    last_asked_at: Mapped[datetime] = created_at()
+    resolved_by_document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    first_asked_at: Mapped[datetime] = timestamp_now()
+    last_asked_at: Mapped[datetime] = timestamp_now()
 
 
 # ─────────────────────────────────────────
@@ -281,6 +330,8 @@ class EvalQuestion(Base):
             "expected_behavior IN ('answer','not_in_docs','handoff','refuse')",
             name="ck_eval_questions_behavior",
         ),
+        tenant_unique("eval_questions"),
+        same_clinic_fk("eval_questions", "expected_document_id", "documents"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -290,19 +341,18 @@ class EvalQuestion(Base):
     category: Mapped[str] = mapped_column(Text, nullable=False)
     expected_behavior: Mapped[str] = mapped_column(Text, nullable=False)
     expected_answer: Mapped[str | None] = mapped_column(Text)
-    expected_document_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("documents.id")
-    )
+    expected_document_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
 
 
 class EvalRun(Base):
     __tablename__ = "eval_runs"
+    __table_args__ = (tenant_unique("eval_runs"),)
 
     id: Mapped[uuid.UUID] = uuid_pk()
     clinic_id: Mapped[uuid.UUID] = clinic_fk()
     label: Mapped[str] = mapped_column(Text, nullable=False)
     config: Mapped[dict] = mapped_column(JSONB, nullable=False)
-    started_at: Mapped[datetime] = created_at()
+    started_at: Mapped[datetime] = timestamp_now()
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -316,15 +366,14 @@ class EvalResult(Base):
         CheckConstraint("answer_score BETWEEN 0 AND 1", name="ck_eval_results_score"),
         UniqueConstraint("run_id", "question_id", name="uq_eval_results_run_question"),
         Index("idx_eval_results_run", "run_id"),
+        same_clinic_fk("eval_results", "run_id", "eval_runs", ondelete="CASCADE"),
+        same_clinic_fk("eval_results", "question_id", "eval_questions", ondelete="CASCADE"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    run_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("eval_runs.id", ondelete="CASCADE"), nullable=False
-    )
-    question_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("eval_questions.id", ondelete="CASCADE"), nullable=False
-    )
+    clinic_id: Mapped[uuid.UUID] = clinic_fk()
+    run_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    question_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     actual_answer: Mapped[str | None] = mapped_column(Text)
     actual_behavior: Mapped[str | None] = mapped_column(Text)
     retrieved_chunk_ids: Mapped[list[uuid.UUID] | None] = mapped_column(ARRAY(UUID(as_uuid=True)))

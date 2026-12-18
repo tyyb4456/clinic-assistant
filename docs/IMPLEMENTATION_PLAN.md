@@ -121,35 +121,39 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 **Tasks**
 
 *Schema (migration `0002`)*
-- [ ] `clinics.clerk_org_id` (unique, set when the clinic is linked to its Clerk organization)
-- [ ] `users` becomes a mirror of Clerk members: drop `password_hash`, add `clerk_user_id`, one row per (clinic, Clerk user)
-- [ ] Add `clinic_id` to `messages`, `message_citations`, `message_feedback`, `eval_results`, so every tenant table has it
-- [ ] `UNIQUE (clinic_id, id)` on referenced tables, and **composite foreign keys** everywhere one clinic's row points to another row, so a cross-clinic link cannot be stored
-- [ ] `conversations.session_id` stores a **hash** of the patient's session token, never the token itself
+- [x] `clinics.clerk_org_id` (unique, set when the clinic is linked to its Clerk organization)
+- [x] `users` becomes a mirror of Clerk members: drop `password_hash`, add `clerk_user_id`, one row per (clinic, Clerk user)
+- [x] Add `clinic_id` to `messages`, `message_citations`, `message_feedback`, `eval_results`, so every tenant table has it
+- [x] `UNIQUE (clinic_id, id)` on referenced tables, and **composite foreign keys** everywhere one clinic's row points to another row, so a cross-clinic link cannot be stored
+- [x] `conversations.session_id` stores a **hash** of the patient's session token, never the token itself
 
 *Database roles and row-level security*
-- [ ] New login role `clinic_app` for the API: not a superuser, not the table owner, only `SELECT/INSERT/UPDATE/DELETE`. The existing `clinic` role stays for migrations and admin scripts.
-- [ ] `ENABLE` + `FORCE ROW LEVEL SECURITY` on every tenant table, with one policy each: `clinic_id = current setting app.clinic_id` (for both reading and writing)
-- [ ] With no clinic set, every tenant table returns zero rows
-- [ ] Two small `SECURITY DEFINER` lookup functions, the only way to go from slug or Clerk org to `clinic_id` before a clinic is set
-- [ ] `DATABASE_URL` (app, `clinic_app`) and `MIGRATION_DATABASE_URL` (owner, `clinic`) as separate settings
+- [x] New login role `clinic_app` for the API: not a superuser, not the table owner, only `SELECT/INSERT/UPDATE/DELETE`. The existing `clinic` role stays for migrations and admin scripts.
+- [x] `ENABLE` + `FORCE ROW LEVEL SECURITY` on every tenant table, with one policy each: `clinic_id = current setting app.clinic_id` (for both reading and writing)
+- [x] With no clinic set, every tenant table returns zero rows
+- [x] Two small `SECURITY DEFINER` lookup functions, the only way to go from slug or Clerk org to `clinic_id` before a clinic is set
+- [x] `DATABASE_URL` (app, `clinic_app`) and `MIGRATION_DATABASE_URL` (owner, `clinic`) as separate settings
 
 *Backend*
-- [ ] `core/tenant.py`: a `TenantContext` (clinic id, user id, role) and FastAPI dependencies `get_staff_context` and `get_patient_context`
-- [ ] Every request that touches tenant data runs `SET LOCAL app.clinic_id = …` at the start of its transaction
-- [ ] `core/clerk.py`: check Clerk session tokens against Clerk's public signing keys (JWKS, cached): signature, expiry, issuer, allowed origin, and an active organization. Missing or bad token → 401. Unknown organization → 403.
-- [ ] Map Clerk org roles to ours: `org:admin` → `owner`, `org:member` → `staff`
-- [ ] Add the user to the `users` mirror on their first request (no webhook needed yet)
-- [ ] Patient sessions: `POST /c/{slug}/sessions` issues a long random token; the chat API only finds a conversation by clinic **and** token hash
-- [ ] Another clinic's record returns **404**, not 403, so nobody learns it exists
-- [ ] Uploaded files go under `storage/uploads/{clinic_id}/` with names the server generates
+- [x] `core/tenant.py`: a `TenantContext` (clinic id, user id, role) and FastAPI dependencies `get_staff_context` and `get_patient_context`
+- [x] Every request that touches tenant data runs `SET LOCAL app.clinic_id = …` at the start of its transaction
+- [x] `core/clerk.py`: check Clerk session tokens against Clerk's public signing keys (JWKS, cached): signature, expiry, issuer, allowed origin, and an active organization. Missing or bad token → 401. Unknown organization → 403.
+- [x] Map Clerk org roles to ours: `org:admin` → `owner`, `org:member` → `staff`
+- [x] Add the user to the `users` mirror on their first request (no webhook needed yet)
+- [x] Patient sessions: `POST /c/{slug}/sessions` issues a long random token; the chat API only finds a conversation by clinic **and** token hash
+- [x] Another clinic's record returns **404**, not 403, so nobody learns it exists
+- [x] Uploaded files go under `storage/uploads/{clinic_id}/` with names the server generates
 
 *Tests (`tests/test_isolation.py`)*
-- [ ] Two clinics with data. With clinic B set, every tenant table shows none of clinic A's rows, and inserting a row for clinic A fails.
-- [ ] Storing a citation from clinic B's message to clinic A's chunk fails (composite foreign key)
-- [ ] A clinic B staff token gets 404 on clinic A's records
-- [ ] Clerk token checks with keys generated in the test: expired, wrong issuer, bad signature, no organization
-- [ ] The `clinic_app` role cannot turn off row-level security or read with no clinic set
+- [x] Two clinics with data. With clinic B set, every tenant table shows none of clinic A's rows, and inserting a row for clinic A fails.
+- [x] Storing a citation from clinic B's message to clinic A's chunk fails (composite foreign key)
+- [x] A clinic B staff token gets 404 on clinic A's records
+- [x] Clerk token checks with keys generated in the test: expired, wrong issuer, bad signature, no organization
+- [x] The `clinic_app` role cannot turn off row-level security or read with no clinic set
+
+*Also added*
+- [x] `scripts/create_clinic.py`: create a clinic and link it to its Clerk organization (runs as the owner role)
+- [x] Tests run against a separate `clinic_test` database, rebuilt from the migrations on every run
 
 **Done when**
 - Every test in `test_isolation.py` passes
@@ -328,7 +332,7 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 | Chat model | Phase 2 | Set through `LLM_MODEL` in `.env` |
 | Sync or async database driver | Phase 0 | **Decided:** async (`asyncpg`) |
 | Staff auth | Phase 0.5 | **Decided:** Clerk, one organization per clinic |
-| Exact Clerk token claim names (org ID and role) | Phase 0.5 | Check Clerk's current session token docs when building |
+| Exact Clerk token claim names (org ID and role) | Phase 0.5 | **Decided:** v2 `o.id` / `o.rol` (role without `org:`), v1 `org_id` / `org_role` also accepted |
 | Conversation retention period | Phase 7 | 90 days |
 | Reranker | Phase 7 | Off, unless evals show a clear gain |
 | Hosting | Phase 7 | To be decided |

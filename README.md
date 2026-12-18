@@ -6,14 +6,17 @@ See [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) for the phased bu
 
 ## Stack
 
-FastAPI + LangGraph · PostgreSQL 17 + pgvector · React + Vite + Tailwind
+FastAPI + LangGraph · PostgreSQL 17 + pgvector · React + Vite + Tailwind · Clerk (staff sign-in)
+
+Each clinic's data is isolated by Postgres row-level security; see [docs/DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md).
 
 ## Run it
 
 Only the database runs in Docker. The backend and frontend run in your terminal.
 
 ```bash
-cp .env.example .env
+cp .env.example .env                    # then fill in CLERK_ISSUER and CLERK_SECRET_KEY
+cp frontend/.env.example frontend/.env  # then fill in VITE_CLERK_PUBLISHABLE_KEY
 
 # 1. Database (Postgres + pgvector on localhost:5433)
 docker compose up -d
@@ -21,7 +24,7 @@ docker compose up -d
 # 2. Backend (needs uv): http://localhost:8000, API docs at /docs
 cd backend
 uv sync
-uv run alembic upgrade head
+uv run alembic upgrade head    # also creates the clinic_app database role
 uv run uvicorn app.main:app --reload
 
 # 3. Frontend, in another terminal: http://localhost:5173
@@ -32,6 +35,17 @@ npm run dev
 
 Check the setup at http://localhost:8000/health. The chat page also shows whether it can reach the API.
 
+## Add a clinic
+
+Each clinic is one Clerk Organization. Create the organization in the Clerk dashboard, then link it:
+
+```bash
+cd backend
+uv run python -m scripts.create_clinic "Demo Clinic" demo-clinic --clerk-org-id org_...
+```
+
+Patients chat at `/c/demo-clinic`. Staff who are members of that Clerk organization can sign in to the admin panel.
+
 ## Checks
 
 ```bash
@@ -39,7 +53,7 @@ cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check
 cd frontend && npm run lint && npm run build
 ```
 
-Backend tests need the database running.
+Backend tests need the database running. They create and use a separate `clinic_test` database, so your dev data is not touched.
 
 ## Database migrations
 

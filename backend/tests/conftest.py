@@ -1,0 +1,189 @@
+"""Test setup: a separate `clinic_test` database, migrated from scratch on each run.
+
+The app connects as clinic_app (row-level security applies), exactly like in dev.
+Seeding uses the owner role, which bypasses row-level security.
+
+Needs the database running: docker compose up -d
+"""
+
+import asyncio
+import os
+import subprocess
+import sys
+import uuid
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+from sqlalchemy.engine import make_url
+
+TEST_DB = "clinic_test"
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def _asyncpg_dsn(url) -> str:
+    return url.set(drivername="postgresql").render_as_string(hide_password=False)
+
+
+async def _recreate_database(admin_url) -> None:
+    import asyncpg
+
+    conn = await asyncpg.connect(_asyncpg_dsn(admin_url.set(database="postgres")))
+    try:
+        await conn.execute(f"DROP DATABASE IF EXISTS {TEST_DB} WITH (FORCE)")
+        await conn.execute(f"CREATE DATABASE {TEST_DB}")
+    finally:
+        await conn.close()
+
+
+def pytest_configure(config) -> None:
+    # Read the real settings once, then point everything at the test database.
+    from app.core.config import Settings, get_settings
+
+    settings = Settings()
+    app_url = make_url(settings.database_url).set(database=TEST_DB)
+    owner_url = make_url(settings.migration_database_url).set(database=TEST_DB)
+    os.environ["DATABASE_URL"] = app_url.render_as_string(hide_password=False)
+    os.environ["MIGRATION_DATABASE_URL"] = owner_url.render_as_string(hide_password=False)
+    os.environ["CLERK_ISSUER"] = "https://test.clerk.example"
+    os.environ["CLERK_AUTHORIZED_PARTIES"] = "http://localhost:5173"
+    get_settings.cache_clear()
+
+    asyncio.run(_recreate_database(owner_url))
+    subprocess.run(
+        [sys.executable, "-m", "alembic", "upgrade", "head"],
+        cwd=BACKEND_DIR,
+        env=os.environ.copy(),
+        check=True,
+        capture_output=True,
+    )
+
+
+@pytest.fixture(scope="session")
+async def owner_engine():
+    """Owner connection (bypasses RLS) for seeding and cleanup."""
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    from app.core.config import get_settings
+
+    engine = create_async_engine(get_settings().migration_database_url)
+    yield engine
+    await engine.dispose()
+
+
+@dataclass
+class SeededClinic:
+    id: uuid.UUID
+    slug: str
+    clerk_org_id: str
+    user_id: uuid.UUID
+    document_id: uuid.UUID
+    chunk_id: uuid.UUID
+    conversation_id: uuid.UUID
+    message_id: uuid.UUID
+    eval_question_id: uuid.UUID
+    eval_run_id: uuid.UUID
+
+
+async def _seed_clinic(conn, name: str) -> SeededClinic:
+    """One row in every tenant table, all belonging to the same clinic."""
+    from sqlalchemy import text
+
+    suffix = uuid.uuid4().hex[:8]
+    ids = {key: uuid.uuid4() for key in SeededClinic.__dataclass_fields__ if key.endswith("id")}
+    c = SeededClinic(
+        id=ids["id"],
+        slug=f"{name}-{suffix}",
+        clerk_org_id=f"org_{name}_{suffix}",
+        user_id=ids["user_id"],
+        document_id=ids["document_id"],
+        chunk_id=ids["chunk_id"],
+        conversation_id=ids["conversation_id"],
+        message_id=ids["message_id"],
+        eval_question_id=ids["eval_question_id"],
+        eval_run_id=ids["eval_run_id"],
+    )
+    zero_vector = "[" + ",".join(["0"] * 1536) + "]"
+    statements = [
+        (
+            "INSERT INTO clinics (id, name, slug, clerk_org_id) VALUES (:id, :name, :slug, :org)",
+            {"id": c.id, "name": f"Clinic {name}", "slug": c.slug, "org": c.clerk_org_id},
+        ),
+        (
+            "INSERT INTO users (id, clinic_id, clerk_user_id, role) "
+            "VALUES (:id, :c, :clerk, 'owner')",
+            {"id": c.user_id, "c": c.id, "clerk": f"user_{name}_{suffix}"},
+        ),
+        (
+            "INSERT INTO documents (id, clinic_id, title, original_filename, storage_path, "
+            "mime_type, file_hash, uploaded_by) "
+            "VALUES (:id, :c, 'Fees', 'fees.pdf', 'p', 'application/pdf', :h, :u)",
+            {"id": c.document_id, "c": c.id, "h": suffix, "u": c.user_id},
+        ),
+        (
+            "INSERT INTO chunks (id, clinic_id, document_id, chunk_index, content, embedding) "
+            "VALUES (:id, :c, :d, 0, 'Consultation fee Rs 2000', CAST(:e AS vector))",
+            {"id": c.chunk_id, "c": c.id, "d": c.document_id, "e": zero_vector},
+        ),
+        (
+            "INSERT INTO conversations (id, clinic_id, session_id) VALUES (:id, :c, :s)",
+            {"id": c.conversation_id, "c": c.id, "s": f"hash-{suffix}"},
+        ),
+        (
+            "INSERT INTO messages (id, clinic_id, conversation_id, role, content) "
+            "VALUES (:id, :c, :conv, 'user', 'What is the fee?')",
+            {"id": c.message_id, "c": c.id, "conv": c.conversation_id},
+        ),
+        (
+            "INSERT INTO message_citations (clinic_id, message_id, chunk_id, rank) "
+            "VALUES (:c, :m, :ch, 1)",
+            {"c": c.id, "m": c.message_id, "ch": c.chunk_id},
+        ),
+        (
+            "INSERT INTO message_feedback (clinic_id, message_id, rating) VALUES (:c, :m, 1)",
+            {"c": c.id, "m": c.message_id},
+        ),
+        (
+            "INSERT INTO unanswered_questions (clinic_id, question_normalized, sample_question, "
+            "reason) VALUES (:c, 'parking?', 'Parking?', 'not_in_docs')",
+            {"c": c.id},
+        ),
+        (
+            "INSERT INTO eval_questions (id, clinic_id, question, category, expected_behavior) "
+            "VALUES (:id, :c, 'Fee?', 'fees', 'answer')",
+            {"id": c.eval_question_id, "c": c.id},
+        ),
+        (
+            "INSERT INTO eval_runs (id, clinic_id, label, config) VALUES (:id, :c, 'r', '{}')",
+            {"id": c.eval_run_id, "c": c.id},
+        ),
+        (
+            "INSERT INTO eval_results (clinic_id, run_id, question_id) VALUES (:c, :r, :q)",
+            {"c": c.id, "r": c.eval_run_id, "q": c.eval_question_id},
+        ),
+    ]
+    for sql, params in statements:
+        await conn.execute(text(sql), params)
+    return c
+
+
+@pytest.fixture
+async def clinics(owner_engine):
+    """Two clinics, A and B, each with one row in every tenant table."""
+    from sqlalchemy import text
+
+    async with owner_engine.begin() as conn:
+        a = await _seed_clinic(conn, "a")
+        b = await _seed_clinic(conn, "b")
+    yield a, b
+    async with owner_engine.begin() as conn:
+        await conn.execute(text("DELETE FROM clinics WHERE id IN (:a, :b)"), {"a": a.id, "b": b.id})
+
+
+@pytest.fixture
+async def app_session():
+    """A session as clinic_app, the role the API uses. No clinic set yet."""
+    from app.db.session import SessionLocal
+
+    async with SessionLocal() as session:
+        yield session
