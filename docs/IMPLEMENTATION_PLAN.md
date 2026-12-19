@@ -253,15 +253,17 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 **Goal:** A patient-facing chat that looks and feels like WhatsApp.
 
 **Tasks**
-- [ ] `ChatPage.tsx` with header (clinic name, avatar, "online"), message list and input bar
-- [ ] `MessageBubble.tsx`: green outgoing, white incoming, time and ticks, WhatsApp-style background
-- [ ] `useChat` hook: SSE streaming, a "typing…" indicator, retry on error
-- [ ] Right-to-left layout for Urdu messages (`dir="auto"`) and an Urdu-friendly font (for example Noto Nastaliq Urdu)
-- [ ] `CitationChip.tsx`: a small "Source: Fee list, p. 2" under answers
-- [ ] Quick-reply chips on first load ("Doctor timings", "Fees", "Test preparation", "Book appointment")
-- [ ] Clear visual style for emergency and handoff replies (red or amber card with the clinic number)
-- [ ] Chat lives at `/c/{clinic-slug}`; the patient session token from the API is kept in `localStorage`
-- [ ] Works well on a phone screen (that is where patients will use it)
+- [x] `ChatPage.tsx` with header (clinic name, avatar, "online"), message list and input bar
+- [x] `MessageBubble.tsx`: green outgoing, white incoming, time and ticks, WhatsApp-style background
+- [x] `useChat` hook: SSE streaming, a "typing…" indicator, retry on error
+- [x] Right-to-left layout for Urdu messages (`dir="auto"`) and an Urdu-friendly font (for example Noto Nastaliq Urdu)
+- [x] `CitationChip.tsx`: a small "Source: Fee list, p. 2" under answers
+- [x] Quick-reply chips on first load ("Doctor timings", "Fees", "Test preparation", "Book appointment")
+- [x] Clear visual style for emergency and handoff replies (red or amber card with the clinic number)
+- [x] Chat lives at `/c/{clinic-slug}`; the patient session token from the API is kept in `localStorage`
+- [x] Works well on a phone screen (that is where patients will use it)
+- [x] `GET /c/{slug}/messages` (scoped by clinic and session token) so the chat survives a page reload; `GET /c/{slug}` also returns `handoff_contact` for the call button on handoff cards
+- [x] `/` is a small landing page (with a dev-only link to the demo clinic)
 
 **Done when**
 - A full conversation works in the browser in all three languages, on desktop and on a phone-sized screen

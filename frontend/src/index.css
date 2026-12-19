@@ -1,1 +1,44 @@
 @import "tailwindcss";
+
+@theme {
+  --color-chat-header: #0b6e5b;
+  --color-chat-send: #10886f;
+  --color-chat-bg: #efeae2;
+  --color-bubble-out: #d9fdd3;
+  --color-tick-read: #2b9fd8;
+  --color-notice: #fdf4c5;
+
+  /* Urdu script only (the font file covers Arabic-script letters); Latin falls back */
+  --font-urdu: "Noto Nastaliq Urdu", ui-sans-serif, system-ui, sans-serif;
+
+  --animate-fade-in: fade-in 200ms ease-out;
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(2px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Chat background: an original pattern of faint crosses, dots and capsules */
+.chat-pattern {
+  background-color: var(--color-chat-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23b9ad9b' stroke-width='1.4' stroke-linecap='round' opacity='.45'%3E%3Cpath d='M20 14v12M14 20h12'/%3E%3Ccircle cx='78' cy='26' r='5'/%3E%3Crect x='48' y='66' width='22' height='9' rx='4.5' transform='rotate(-30 59 70)'/%3E%3Cpath d='M98 82v10M93 87h10'/%3E%3Ccircle cx='22' cy='92' r='2.5'/%3E%3Cpath d='M96 46c3-3 7 1 4 4l-4 4-4-4c-3-3 1-7 4-4z'/%3E%3C/svg%3E");
+}
+
+.typing-dot {
+  animation: typing-bounce 1.2s infinite ease-in-out;
+}
+
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dot { animation: none; opacity: 0.7; }
+  .animate-fade-in, .animate-pulse { animation: none; }
+}

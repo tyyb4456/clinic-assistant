@@ -23,7 +23,17 @@ async def test_clinic_info_comes_from_the_slug(client, clinics):
     a, _ = clinics
     response = await client.get(f"/c/{a.slug}")
     assert response.status_code == 200
-    assert response.json() == {"name": "Clinic a", "slug": a.slug, "default_language": "en"}
+    assert response.json() == {
+        "name": "Clinic a",
+        "slug": a.slug,
+        "default_language": "en",
+        "handoff_contact": None,
+    }
+
+
+async def test_clinic_info_includes_the_handoff_contact(client, sample_clinic):
+    response = await client.get(f"/c/{sample_clinic.slug}")
+    assert response.json()["handoff_contact"] == "0300-0000000"
 
 
 async def test_session_token_is_stored_only_as_a_hash(client, clinics, owner_engine):

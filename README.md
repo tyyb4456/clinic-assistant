@@ -33,7 +33,7 @@ npm install
 npm run dev
 ```
 
-Check the setup at http://localhost:8000/health. The chat page also shows whether it can reach the API.
+Check the setup at http://localhost:8000/health. The home page (http://localhost:5173) also shows whether it can reach the API, and in dev it links to the demo clinic's chat.
 
 ## Add a clinic
 
@@ -44,7 +44,7 @@ cd backend
 uv run python -m scripts.create_clinic "Demo Clinic" demo-clinic --clerk-org-id org_...
 ```
 
-Patients chat at `/c/demo-clinic`. Staff who are members of that Clerk organization can sign in to the admin panel.
+Patients chat at `/c/demo-clinic` (http://localhost:5173/c/demo-clinic in dev). Staff who are members of that Clerk organization can sign in to the admin panel.
 
 ## Demo data
 
@@ -78,6 +78,27 @@ The stream sends `token` events (`{"text": ...}`) as the answer is written, then
 | `not_in_docs` | The documents don't cover it | Yes, reason `not_in_docs` |
 | `handed_off` | Emergency (`intent` = `emergency`: "seek urgent care now") or medical advice (`intent` = `medical_advice`: "a doctor needs to answer that"), with the clinic's `handoff_contact` | Yes, reason `handed_off` |
 | `refused` | The message tried to change the assistant's rules | No |
+
+Other patient endpoints (all under `/c/{slug}`; the session ones need `X-Session-Token`):
+
+| Endpoint | Returns |
+|---|---|
+| `GET /c/{slug}` | `name`, `slug`, `default_language`, `handoff_contact` (404 for an unknown clinic) |
+| `POST /c/{slug}/sessions` | `201` with `session_token` (kept by the browser; only its hash is stored) and `conversation_id` |
+| `GET /c/{slug}/session` | `conversation_id`, `started_at` |
+| `GET /c/{slug}/messages` | The conversation so far, oldest first (last 200): `id`, `role`, `content`, `created_at`, `answer_status`, `intent`, `language`, `citations`. Lets the chat page survive a reload |
+
+A wrong or missing token is `401` (none) or `404` (unknown, or another clinic's).
+
+### The chat page
+
+`frontend/src/pages/ChatPage.tsx` at `/c/{slug}`, with `hooks/useChat.ts` and `components/chat/`:
+
+- The session token is kept in `localStorage` (`clinic-chat:{slug}:session`). A session is created on the first message, and the history is loaded from `GET /messages` on reload. If the stored session no longer exists (for example after `reset_demo`), the next message starts a new one.
+- The SSE stream is read with a small hand-written parser (`src/api/sse.ts`), since the chat is a POST. It never reconnects, so a question is never sent twice by itself; a failed message shows "Tap to retry".
+- Ticks: clock (sending), one tick (the server accepted it), two blue ticks (the answer has started). While waiting, the header says "typing…", and after a few seconds a line says the documents are being checked. A live answer takes about 15 s.
+- Card styles: `handed_off` + `emergency` is a red card, `handed_off` (medical advice) is amber, and `refused` is grey. With a `handoff_contact` set, the card has a call button. The demo clinic has none, so its cards have no button.
+- Urdu text uses Noto Nastaliq Urdu (self-hosted with `@fontsource`; only the Arabic-script part is downloaded, and only when Urdu appears) and `dir="auto"`. Quick replies, the placeholder and the card titles follow the patient's language.
 
 How a message is handled (`backend/app/agents/graph.py`):
 1. **Language**: Urdu by script, Roman Urdu vs English by word lists (`services/language.py`). Every reply is in the patient's language.

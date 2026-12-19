@@ -1,0 +1,111 @@
+import { API_URL, ApiError, apiFetch } from './client'
+import { readSse } from './sse'
+
+/** Patient API: the clinic comes from the URL slug, the conversation from X-Session-Token. */
+
+export type Language = 'en' | 'ur' | 'roman_ur'
+export type AnswerStatus = 'answered' | 'not_in_docs' | 'handed_off' | 'refused'
+export type Intent = 'info' | 'booking' | 'medical_advice' | 'emergency' | 'smalltalk' | 'unknown'
+
+export interface ClinicInfo {
+  name: string
+  slug: string
+  default_language: string
+  handoff_contact: string | null
+}
+
+export interface Citation {
+  rank: number
+  chunk_id: string
+  document_id: string
+  document_title: string
+  page_number: number | null
+  section_title: string | null
+}
+
+export interface StoredMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  created_at: string
+  answer_status: AnswerStatus | null
+  intent: Intent | null
+  language: Language | null
+  citations: Citation[]
+}
+
+export interface ChatDone {
+  message_id: string
+  answer_status: AnswerStatus
+  intent: Intent | null
+  language: Language | null
+  content: string
+  citations: Citation[]
+}
+
+const enc = encodeURIComponent
+
+export function getClinic(slug: string, signal?: AbortSignal) {
+  return apiFetch<ClinicInfo>(`/c/${enc(slug)}`, { signal })
+}
+
+export function createSession(slug: string) {
+  return apiFetch<{ session_token: string; conversation_id: string }>(`/c/${enc(slug)}/sessions`, {
+    method: 'POST',
+  })
+}
+
+export function getMessages(slug: string, token: string, signal?: AbortSignal) {
+  return apiFetch<StoredMessage[]>(`/c/${enc(slug)}/messages`, {
+    headers: { 'X-Session-Token': token },
+    signal,
+  })
+}
+
+/** The answer could not be produced. `detail` is safe to show to the patient. */
+export class ChatStreamError extends Error {}
+
+interface StreamHandlers {
+  /** The server accepted the question (response headers arrived). */
+  onAccepted?: () => void
+  onToken: (text: string) => void
+  signal?: AbortSignal
+}
+
+/**
+ * Ask one question. Streams `token` events to onToken and resolves with the `done` event.
+ * Throws ApiError for an HTTP error (401/404 session, 422, 503) and ChatStreamError for an
+ * `error` event or a stream that ends without `done`.
+ */
+export async function sendChat(
+  slug: string,
+  token: string,
+  message: string,
+  { onAccepted, onToken, signal }: StreamHandlers,
+): Promise<ChatDone> {
+  const response = await fetch(`${API_URL}/c/${enc(slug)}/chat`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      'X-Session-Token': token,
+    },
+    body: JSON.stringify({ message }),
+    signal,
+  })
+
+  if (!response.ok || !response.body) {
+    const body = await response.json().catch(() => null)
+    const detail = typeof body?.detail === 'string' ? body.detail : `Request failed (${response.status})`
+    throw new ApiError(response.status, detail)
+  }
+  onAccepted?.()
+
+  for await (const { event, data } of readSse(response.body)) {
+    const payload = JSON.parse(data)
+    if (event === 'token') onToken(payload.text)
+    else if (event === 'done') return payload as ChatDone
+    else if (event === 'error') throw new ChatStreamError(payload.detail)
+  }
+  throw new ChatStreamError('The connection closed before the answer finished. Please try again.')
+}

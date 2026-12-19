@@ -35,7 +35,7 @@ clinic-assistant/
 │   │   │
 │   │   ├── api/                  # routes only, no business logic
 │   │   │   ├── auth.py
-│   │   │   ├── chat.py           # POST /chat (streaming), GET /conversations
+│   │   │   ├── chat.py           # POST /c/{slug}/chat (streaming), GET /c/{slug}/messages
 │   │   │   ├── documents.py      # upload, list, replace, delete
 │   │   │   ├── unanswered.py     # unanswered questions log
 │   │   │   ├── evals.py          # run + fetch eval results

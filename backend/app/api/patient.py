@@ -18,6 +18,7 @@ class ClinicPublic(BaseModel):
     name: str
     slug: str
     default_language: str
+    handoff_contact: str | None  # shown on emergency and handoff cards as a call button
 
 
 class NewSession(BaseModel):
@@ -34,7 +35,10 @@ class SessionInfo(BaseModel):
 async def get_clinic(ctx: PatientContext, session: DbSession) -> ClinicPublic:
     clinic = await session.get_one(Clinic, ctx.clinic_id)
     return ClinicPublic(
-        name=clinic.name, slug=clinic.slug, default_language=clinic.default_language
+        name=clinic.name,
+        slug=clinic.slug,
+        default_language=clinic.default_language,
+        handoff_contact=clinic.handoff_contact,
     )
 
 
