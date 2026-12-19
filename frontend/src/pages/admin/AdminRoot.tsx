@@ -7,6 +7,7 @@ import { AdminLayout } from '../../components/admin/AdminLayout'
 import { RequireStaff } from '../../components/admin/RequireStaff'
 import { ChooseClinicPage } from './ChooseClinicPage'
 import { DocumentsPage } from './DocumentsPage'
+import { EvalDashboardPage } from './EvalDashboardPage'
 import { MembersPage } from './MembersPage'
 import { SettingsPage } from './SettingsPage'
 import { SignInPage, SignUpPage } from './SignInPage'
@@ -77,6 +78,7 @@ export default function AdminRoot() {
             <Route index element={<Navigate to="/admin/documents" replace />} />
             <Route path="documents" element={<DocumentsPage />} />
             <Route path="unanswered" element={<UnansweredPage />} />
+            <Route path="evals" element={<EvalDashboardPage />} />
             <Route path="settings" element={<SettingsPage />} />
             <Route path="members/*" element={<MembersPage />} />
             <Route path="*" element={<Navigate to="/admin/documents" replace />} />

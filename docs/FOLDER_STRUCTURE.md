@@ -78,6 +78,7 @@ clinic-assistant/
 │   │   │   ├── safety.md         # intent, language tie-break, English rewrite (one call)
 │   │   │   ├── grade.md
 │   │   │   ├── answer.md
+│   │   │   ├── judge.md          # eval judge (not used by the chat)
 │   │   │   └── replies.toml      # fixed replies in en / ur / roman_ur
 │   │   │
 │   │   └── workers/
@@ -85,8 +86,9 @@ clinic-assistant/
 │   │
 │   ├── evals/
 │   │   ├── questions.jsonl       # ~50 test questions (incl. tricky/refusal ones)
-│   │   ├── run_eval.py
-│   │   ├── judge.py              # LLM-as-judge scoring
+│   │   ├── questions.py          # reads the file, syncs it into eval_questions per clinic
+│   │   ├── run_eval.py           # CLI: uv run python -m evals.run_eval
+│   │   ├── judge.py              # LLM-as-judge scoring (prompt: app/prompts/judge.md)
 │   │   └── metrics.py            # accuracy, citation hit rate, refusal rate
 │   │
 │   ├── data/
@@ -131,7 +133,9 @@ clinic-assistant/
 │       │   │   └── UnansweredList.tsx
 │       │   └── evals/
 │       │       ├── EvalSummaryCards.tsx
-│       │       └── EvalResultsTable.tsx
+│       │       ├── EvalCategoryBars.tsx    # CSS bars by category or language, two runs paired
+│       │       ├── EvalResultsTable.tsx
+│       │       └── format.ts
 │       └── pages/
 │           ├── ChatPage.tsx            # patient-facing
 │           └── admin/

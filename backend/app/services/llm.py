@@ -161,27 +161,36 @@ def _ms_since(started: float) -> int:
 @lru_cache
 def get_llm() -> LLMClient:
     """The app's LLM client. A FastAPI dependency, so tests can replace it."""
-    from langchain_openai import ChatOpenAI
-
     settings = get_settings()
     if not settings.llm_api_key:
         raise LLMNotConfigured("LLM_API_KEY is not set")
     if not settings.llm_model_list:
         raise LLMNotConfigured("LLM_MODEL is not set")
+    return openai_compatible_client(
+        settings.llm_model_list, api_key=settings.llm_api_key, base_url=settings.llm_base_url
+    )
 
+
+def openai_compatible_client(
+    model_names: Sequence[str], *, api_key: str, base_url: str = ""
+) -> LLMClient:
+    """An LLMClient over any OpenAI-compatible API, the first model tried first."""
+    from langchain_openai import ChatOpenAI
+
+    settings = get_settings()
     models = [
         (
             name,
             ChatOpenAI(
                 model=name,
-                api_key=settings.llm_api_key,
-                base_url=settings.llm_base_url or None,
+                api_key=api_key,
+                base_url=base_url or None,
                 temperature=0,
                 stream_usage=True,  # token counts arrive with the last streamed chunk
                 timeout=settings.llm_timeout_seconds,
                 max_retries=settings.llm_max_retries,
             ),
         )
-        for name in settings.llm_model_list
+        for name in model_names
     ]
     return LLMClient(models, settings.llm_prices)

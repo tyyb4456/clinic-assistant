@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import admin, chat, clinic, documents, health, patient, unanswered, webhooks
+from app.api import admin, chat, clinic, documents, evals, health, patient, unanswered, webhooks
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 from app.db.session import engine
@@ -38,4 +38,5 @@ app.include_router(admin.router)
 app.include_router(documents.router)
 app.include_router(unanswered.router)
 app.include_router(clinic.router)
+app.include_router(evals.router)
 app.include_router(webhooks.router)

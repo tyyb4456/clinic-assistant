@@ -336,11 +336,13 @@ class EvalQuestion(Base):
             name="ck_eval_questions_behavior",
         ),
         tenant_unique("eval_questions"),
+        UniqueConstraint("clinic_id", "key", name="uq_eval_questions_key"),
         same_clinic_fk("eval_questions", "expected_document_id", "documents"),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     clinic_id: Mapped[uuid.UUID] = clinic_fk()
+    key: Mapped[str] = mapped_column(Text, nullable=False)  # its id in evals/questions.jsonl
     question: Mapped[str] = mapped_column(Text, nullable=False)
     language: Mapped[str] = mapped_column(Text, nullable=False, server_default="en")
     category: Mapped[str] = mapped_column(Text, nullable=False)
@@ -359,6 +361,8 @@ class EvalRun(Base):
     config: Mapped[dict] = mapped_column(JSONB, nullable=False)
     started_at: Mapped[datetime] = timestamp_now()
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    question_count: Mapped[int | None] = mapped_column(Integer)  # set when it finishes
+    error_count: Mapped[int | None] = mapped_column(Integer)
 
 
 class EvalResult(Base):
@@ -387,3 +391,5 @@ class EvalResult(Base):
     citation_hit: Mapped[bool | None] = mapped_column(Boolean)
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 6))
+    error: Mapped[str | None] = mapped_column(Text)  # could not be run, even after retries
+    judge_reason: Mapped[str | None] = mapped_column(Text)

@@ -25,6 +25,7 @@ class Prompts:
     safety: str
     grade: str
     answer: str
+    judge: str  # evals/judge.py, not the chat
 
 
 @lru_cache

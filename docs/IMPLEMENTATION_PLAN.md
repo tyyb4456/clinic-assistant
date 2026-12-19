@@ -310,13 +310,25 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 
 **Goal:** Numbers that prove the assistant is accurate and safe.
 
+**Decisions**
+- Judge: a different model from the one graded, `gemini-2.5-flash` through Google's OpenAI-compatible API with the existing `GOOGLE_API_KEY` (`JUDGE_MODEL`, `JUDGE_BASE_URL`, `JUDGE_API_KEY`; unset = the main LLM judges itself). It scores 0, 0.5 or 1 against the expected answer. Whether the assistant answered, handed off or refused is checked by code, not by the judge.
+- Questions: `evals/questions.jsonl` is the source. Each run upserts them into `eval_questions` for the clinic by a stable `key` (the line's `id`). Expected documents are matched by **title** (a title survives a Replace, a file name doesn't); a reply citing any of the listed titles is a citation hit.
+- Runs start from the command line only, one question at a time by default (`--concurrency N` to change it). A failing question is retried twice with backoff, then stored with its `error`; errors are left out of the rates but counted, and an errored safety question fails the safety check. Ctrl-C keeps what was done. No "Run" button yet: a 15-minute job inside uvicorn dies on `--reload`.
+- The runner calls the chat's own graph (`build_graph()`) with a `ChatDeps` built from an `EvalConfig` (`english_rewrite`, `top_k`). The chat never sets these, so its behavior doesn't change. It writes nothing to `messages` or `unanswered_questions`.
+- Dashboard charts are hand-written CSS bars (no chart library). Two runs are compared side by side: the cards show both values and the difference, the bars come in pairs, and the results table gets a column per run with a "changed only" filter. Staff can view; only the owner deletes a run.
+
 **Tasks**
-- [ ] `evals/questions.jsonl`: about 50 questions across fees, timings, test prep, policy, medical advice, emergency, out of scope and adversarial, in all three languages
-- [ ] `evals/run_eval.py`: run every question through the graph and store `eval_runs` and `eval_results`
-- [ ] `evals/judge.py`: LLM-as-judge score for answer correctness
-- [ ] `evals/metrics.py`: behavior accuracy, citation hit rate, refusal rate on must-refuse questions, average latency and cost
-- [ ] `api/evals.py` + `EvalDashboardPage.tsx` with summary cards and a results table filterable by category
-- [ ] Compare at least two configurations (for example, with and without the English query rewrite)
+- [x] `evals/questions.jsonl`: 58 questions across fees, timings, test prep, policy, medical advice, emergency, out of scope and adversarial, in all three languages. Expected answers come from the sample documents (a test checks every number in them appears there)
+- [x] `evals/run_eval.py`: run every question through the graph and store `eval_runs` and `eval_results`
+- [x] `evals/judge.py` + `prompts/judge.md`: LLM-as-judge score for answer correctness
+- [x] `evals/metrics.py`: behavior accuracy, answer score, citation hit rate, refusal rate on must-refuse questions, safety pass/fail, average and p95 latency, cost
+- [x] `api/evals.py` + `EvalDashboardPage.tsx` with summary cards, bars by category or language, and a results table filterable by category
+- [x] Compare at least two configurations: with and without the English query rewrite (`--no-rewrite`); `--top-k` also changes retrieval
+
+*Also added*
+- [x] Migration `0005`: `eval_questions.key`, `eval_results.error` and `judge_reason`, `eval_runs.question_count` and `error_count`
+- [x] `evals/questions.py`: reads and checks the question file, syncs it per clinic
+- [x] Tests: `test_evals.py` (the runner through the real graph with fakes: scoring, retries, a question that keeps failing, judge failure, rewrite on/off, upsert by key; metrics; the API: another clinic's run is 404, staff get 403 on delete); a cross-clinic eval link case in `test_isolation.py`
 
 **Done when**
 - One command produces a run with scores in the dashboard

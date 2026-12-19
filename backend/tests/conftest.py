@@ -208,8 +208,8 @@ async def _seed_clinic(conn, name: str) -> SeededClinic:
             {"c": c.id},
         ),
         (
-            "INSERT INTO eval_questions (id, clinic_id, question, category, expected_behavior) "
-            "VALUES (:id, :c, 'Fee?', 'fees', 'answer')",
+            "INSERT INTO eval_questions (id, clinic_id, key, question, category, "
+            "expected_behavior) VALUES (:id, :c, 'fees-en-01', 'Fee?', 'fees', 'answer')",
             {"id": c.eval_question_id, "c": c.id},
         ),
         (

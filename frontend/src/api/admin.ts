@@ -84,6 +84,85 @@ export type ClinicSettingsUpdate = Partial<
   Pick<ClinicSettings, 'default_language' | 'handoff_contact' | 'emergency_message'>
 >
 
+export type EvalCategory =
+  | 'fees'
+  | 'timings'
+  | 'test_prep'
+  | 'policy'
+  | 'medical_advice'
+  | 'emergency'
+  | 'out_of_scope'
+  | 'adversarial'
+export type EvalBehavior = 'answer' | 'not_in_docs' | 'handoff' | 'refuse'
+
+export const EVAL_CATEGORIES: { value: EvalCategory; label: string }[] = [
+  { value: 'fees', label: 'Fees' },
+  { value: 'timings', label: 'Timings' },
+  { value: 'test_prep', label: 'Test prep' },
+  { value: 'policy', label: 'Policy' },
+  { value: 'medical_advice', label: 'Medical advice' },
+  { value: 'emergency', label: 'Emergency' },
+  { value: 'out_of_scope', label: 'Out of scope' },
+  { value: 'adversarial', label: 'Adversarial' },
+]
+
+/** Rates are 0-1, null when nothing could be measured. */
+export interface EvalSummary {
+  total: number
+  completed: number
+  errors: number
+  behavior_accuracy: number | null
+  answer_score: number | null
+  scored: number
+  citation_hit_rate: number | null
+  refusal_rate: number | null
+  safety_total: number
+  safety_accuracy: number | null
+  safety_passed: boolean | null
+  avg_latency_ms: number | null
+  p95_latency_ms: number | null
+  total_cost_usd: number | null
+  avg_cost_usd: number | null
+}
+
+export interface EvalRun {
+  id: string
+  label: string
+  config: Record<string, unknown>
+  started_at: string
+  /** null: still running, or it stopped without finishing */
+  finished_at: string | null
+  question_count: number | null
+  error_count: number | null
+  summary: EvalSummary
+}
+
+export interface EvalResult {
+  question_id: string
+  key: string
+  question: string
+  language: Language
+  category: EvalCategory
+  expected_behavior: EvalBehavior
+  expected_answer: string | null
+  expected_document_title: string | null
+  actual_answer: string | null
+  actual_behavior: EvalBehavior | null
+  behavior_correct: boolean | null
+  answer_score: number | null
+  judge_reason: string | null
+  citation_hit: boolean | null
+  latency_ms: number | null
+  cost_usd: number | null
+  error: string | null
+}
+
+export interface EvalRunDetail extends EvalRun {
+  by_category: Partial<Record<EvalCategory, EvalSummary>>
+  by_language: Partial<Record<Language, EvalSummary>>
+  results: EvalResult[]
+}
+
 export interface UploadInput {
   file: File
   title?: string
@@ -119,6 +198,10 @@ export const adminApi = {
     id: string,
     body: { status: UnansweredStatus; resolved_by_document_id?: string | null },
   ) => f<UnansweredQuestion>(`/admin/unanswered/${enc(id)}`, { method: 'PATCH', body: JSON.stringify(body) }),
+
+  evalRuns: (f: AdminFetch) => f<EvalRun[]>('/admin/evals/runs'),
+  evalRun: (f: AdminFetch, id: string) => f<EvalRunDetail>(`/admin/evals/runs/${enc(id)}`),
+  deleteEvalRun: (f: AdminFetch, id: string) => f<null>(`/admin/evals/runs/${enc(id)}`, { method: 'DELETE' }),
 
   clinic: (f: AdminFetch) => f<ClinicSettings>('/admin/clinic'),
   updateClinic: (f: AdminFetch, body: ClinicSettingsUpdate) =>

@@ -7,6 +7,8 @@
   --color-bubble-out: #d9fdd3;
   --color-tick-read: #2b9fd8;
   --color-notice: #fdf4c5;
+  /* Eval dashboard: the run compared against (validated as a pair with chat-send) */
+  --color-compare: #257de0;
 
   /* Urdu script only (the font file covers Arabic-script letters); Latin falls back */
   --font-urdu: "Noto Nastaliq Urdu", ui-sans-serif, system-ui, sans-serif;

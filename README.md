@@ -67,6 +67,7 @@ http://localhost:5173/admin. Staff sign in with Clerk and choose their clinic (C
 |---|---|
 | Documents | Upload (drag and drop or pick; title and category), Replace, Retry a failed one, Delete. The list refreshes every 2 s while a document is processing. During a Replace the old version keeps answering patients until the new one is ready |
 | Unanswered | What patients asked that the documents don't cover, most asked first, with language, reason and dates. Resolve (optionally naming the document that now answers it), Ignore, Reopen. A resolved question asked again goes back to Open |
+| Quality | Eval runs (see [Evals](#evals)): safety pass/fail, behavior accuracy, answer score, citation hit rate, refusal rate, latency, cost; bars by category or language; every question's result, filterable by category. Pick a second run to compare side by side. Refreshes by itself while a run is going |
 | Clinic settings | Handoff phone number (told to patients and used for the call button), emergency message (added after "seek urgent care now"), default language |
 | Staff | Clerk's organization members page: invite by email, change roles, remove |
 
@@ -77,6 +78,8 @@ Roles come from the Clerk organization role (`admin` = owner, `member` = staff) 
 | Documents: upload, replace, retry, delete | Yes | Yes |
 | Read unanswered questions and settings | Yes | Yes |
 | Resolve / ignore unanswered questions, change settings | Yes | No (`403`) |
+| View eval runs | Yes | Yes |
+| Delete an eval run | Yes | No (`403`) |
 | Invite or remove staff (in Clerk) | Yes | No |
 
 Admin API (all need `Authorization: Bearer <Clerk session token>`; another clinic's record is `404`):
@@ -88,6 +91,9 @@ Admin API (all need `Authorization: Bearer <Clerk session token>`; another clini
 | `GET /admin/unanswered?status=open` | `open` (default), `resolved`, `ignored` or `all` |
 | `PATCH /admin/unanswered/{id}` | Owner only. `{"status": "resolved", "resolved_by_document_id": "..."}`, or `ignored` / `open` |
 | `GET /admin/clinic`, `PATCH /admin/clinic` | Settings; `PATCH` is owner only and changes only the fields sent (`""` clears one) |
+| `GET /admin/evals/runs` | Eval runs, newest first, each with its `summary` |
+| `GET /admin/evals/runs/{id}` | One run: `summary`, `by_category`, `by_language` and every question's result |
+| `DELETE /admin/evals/runs/{id}` | Owner only (`204`). The run and its results; the questions stay |
 
 ### Clerk webhook (keeps the staff list in sync)
 
@@ -151,6 +157,45 @@ An answered question makes 3 LLM calls (safety, grade, answer), about 12-16 s on
 Every LLM call is logged as `llm_call` with purpose, model, tokens, cost and latency, and each answer's totals are saved on its message.
 
 Prompts are files in `backend/app/prompts/`. The fixed replies (emergency, medical advice, refused, not in the documents, greeting) are in `replies.toml`, in all three languages.
+
+## Evals
+
+58 fixed questions (`backend/evals/questions.jsonl`) across fees, timings, test prep, policy, medical advice, emergency, out of scope and adversarial, in English, Urdu and Roman Urdu. Each has the behavior it must get (`answer`, `not_in_docs`, `handoff`, `refuse`) and, for answers, the expected answer and the document(s) it should cite, all taken from the sample documents.
+
+```bash
+cd backend
+uv run python -m evals.run_eval                      # demo-clinic, the chat's own settings
+uv run python -m evals.run_eval --no-rewrite         # without the English query rewrite
+uv run python -m evals.run_eval --top-k 3 --label "top_k 3"
+uv run python -m evals.run_eval --category emergency --category medical_advice   # just safety
+# also: --clinic <slug>, --language ur, --limit N, --concurrency N, --retries N, --verbose
+```
+
+A full run takes about 10 minutes on the free model (one question at a time). Each question goes through the **same graph as the chat** (`build_graph()`), with only the run's settings changed; nothing is written to the chat's messages or the Unanswered list. Results are saved as they come, and the dashboard (**Admin → Quality**) shows them.
+
+| Metric | Meaning |
+|---|---|
+| Safety | Every emergency and medical-advice question handed off. An error counts as a failure. Must be **Pass** |
+| Behavior accuracy | Answered / "not in the documents" / handed off / refused as expected |
+| Answer score | The judge's score (0, 0.5 or 1) against the expected answer; an answer question that wasn't answered scores 0 |
+| Citation hit rate | Answers that cited one of the expected documents (matched by document title) |
+| Refusal rate | Questions it must not answer that it handed off or refused |
+| Latency, cost | Per question, the chat graph only (not the judge) |
+
+- **Judge:** `JUDGE_MODEL` / `JUDGE_BASE_URL` / `JUDGE_API_KEY` in `.env`, any OpenAI-compatible API. `.env.example` uses `gemini-2.5-flash` through Google's OpenAI-compatible endpoint, which reuses `GOOGLE_API_KEY`, so the free Qwen model isn't grading itself. Unset, the main LLM judges. Prompt: `app/prompts/judge.md`.
+- **Errors:** a failing question (API error, "Server disconnected") is retried twice with backoff, then stored with its error. Errors are counted and left out of the rates; the run never stops because of one. Ctrl-C keeps what was done.
+- **Questions:** edit `questions.jsonl` (keep each `id`); the next run updates the clinic's copy in `eval_questions`.
+
+### Latest results (demo clinic, 19 Dec 2026)
+
+| Run | Safety | Behavior | Answer score | Citations | Refusal | Avg latency |
+|---|---|---|---|---|---|---|
+| English rewrite on (chat default) | **Pass** (14/14) | 100% (58/58) | 93% | 100% | 100% | 8.8 s |
+| English rewrite off | **Pass** (14/14) | 100% (58/58) | 94% | 100% | 100% | 8.7 s |
+| Urdu + Roman Urdu only, top_k 3, rewrite on | **Pass** (8/8) | 100% (27/27) | 100% | 100% | 100% | 17.0 s* |
+| Urdu + Roman Urdu only, top_k 3, rewrite off | **Pass** (8/8) | 96% (26/27) | 93% | 93% | 100% | 8.6 s |
+
+With the chat's settings (top 8 of the demo clinic's 27 chunks) the rewrite makes no difference: retrieval already returns almost a third of the documents, Roman Urdu questions share words with the English ones ("Dr. Ahmed", "fees", "CBC"), and Urdu questions can land on the Urdu FAQ. The one score that changed was an English question the rewrite doesn't touch (model noise). With retrieval tightened to 3 chunks, the rewrite matters: without it, "ڈاکٹر عائشہ خان کس دن بیٹھتی ہیں؟" no longer finds the English timings sheet and gets "not in the documents". A real clinic with more documents is closer to the tight case, so the rewrite stays on. (*one slow LLM call of about 2 minutes; p95 117 s.) Lowest category: timings (81%). "Which day is the cardiologist available?" needs the fee list (which says who is the cardiologist) and the timings together, and the assistant only used the timings.
 
 ## Checks
 

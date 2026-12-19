@@ -242,14 +242,16 @@ CREATE INDEX idx_unanswered_open ON unanswered_questions (clinic_id, status, occ
 CREATE TABLE eval_questions (
     id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     clinic_id             UUID NOT NULL REFERENCES clinics(id) ON DELETE CASCADE,
+    key                   TEXT NOT NULL,           -- its id in evals/questions.jsonl (0005)
     question              TEXT NOT NULL,
     language              TEXT NOT NULL DEFAULT 'en',
     category              TEXT NOT NULL CHECK (category IN
                           ('fees','timings','test_prep','policy','medical_advice','emergency','out_of_scope','adversarial')),
     expected_behavior     TEXT NOT NULL CHECK (expected_behavior IN ('answer','not_in_docs','handoff','refuse')),
     expected_answer       TEXT,                    -- NULL when expected_behavior != 'answer'
-    expected_document_id  UUID,
+    expected_document_id  UUID,                    -- matched by document title on each run
     UNIQUE (clinic_id, id),
+    UNIQUE (clinic_id, key),                       -- each run upserts the file's questions
     FOREIGN KEY (clinic_id, expected_document_id) REFERENCES documents (clinic_id, id)
 );
 
@@ -259,7 +261,9 @@ CREATE TABLE eval_runs (
     label        TEXT NOT NULL,                    -- e.g. "hybrid + reranker, top_k=5"
     config       JSONB NOT NULL,                   -- model, chunk size, top_k, reranker on/off
     started_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
-    finished_at  TIMESTAMPTZ,
+    finished_at  TIMESTAMPTZ,                      -- NULL while running (or if it was killed)
+    question_count INT,                            -- set when it finishes (0005)
+    error_count    INT,
     UNIQUE (clinic_id, id)
 );
 
@@ -273,9 +277,11 @@ CREATE TABLE eval_results (
     retrieved_chunk_ids  UUID[],
     behavior_correct     BOOLEAN,                  -- did it answer/refuse/hand off as expected?
     answer_score         REAL CHECK (answer_score BETWEEN 0 AND 1),  -- LLM-judge score
-    citation_hit         BOOLEAN,                  -- was the right document retrieved?
+    citation_hit         BOOLEAN,                  -- did the answer cite an expected document?
     latency_ms           INT,
     cost_usd             NUMERIC(10,6),
+    error                TEXT,                     -- could not be run, even after retries (0005)
+    judge_reason         TEXT,                     -- the judge's one-line explanation (0005)
     UNIQUE (run_id, question_id),
     FOREIGN KEY (clinic_id, run_id)      REFERENCES eval_runs (clinic_id, id)      ON DELETE CASCADE,
     FOREIGN KEY (clinic_id, question_id) REFERENCES eval_questions (clinic_id, id) ON DELETE CASCADE
@@ -394,5 +400,6 @@ Built in `backend/app/services/retrieval/hybrid.py`. Two details:
 - **Superusers bypass RLS.** Never point the API's `DATABASE_URL` at the `clinic` role.
 - **Hosted Postgres in production:** the migration role is usually not a superuser there. Because tables use `FORCE ROW LEVEL SECURITY`, that role then needs `BYPASSRLS`, or the `SECURITY DEFINER` lookup functions (which run as it) will find no clinics.
 - **Where it is built:** migrations `backend/alembic/versions/0002_tenant_isolation.py` and `0003_gemini_embeddings.py`; tests in `backend/tests/test_isolation.py`.
+- **Evals** (migration `0005`): `eval_questions` is a per-clinic copy of `backend/evals/questions.jsonl`, upserted by `key` on every run. `retrieved_chunk_ids` holds what retrieval returned (top 8 by default); `citation_hit` is about what the answer *cited* (the graded passages), which is the stricter test.
 - **Deleting a document** sets `is_active = FALSE` on it and its chunks instead of removing rows, so past answers keep their citations.
 - **Scale:** HNSW is plenty for a demo-sized knowledge base. Nothing here needs changing until you reach hundreds of thousands of chunks.

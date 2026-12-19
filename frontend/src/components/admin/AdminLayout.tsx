@@ -3,7 +3,7 @@ import { useState, type ComponentType, type SVGProps } from 'react'
 import { Link, NavLink, Outlet } from 'react-router'
 import { ApiError } from '../../api/client'
 import { useMe, useUnanswered } from '../../hooks/useAdmin'
-import { ChatIcon, CloseIcon, DocumentIcon, ExternalIcon, MenuIcon, PeopleIcon, QuestionIcon, SettingsIcon } from './icons'
+import { ChartIcon, ChatIcon, CloseIcon, DocumentIcon, ExternalIcon, MenuIcon, PeopleIcon, QuestionIcon, SettingsIcon } from './icons'
 import { Spinner } from './PageSpinner'
 import { ErrorNotice } from './ui'
 
@@ -16,6 +16,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: '/admin/documents', label: 'Documents', icon: DocumentIcon },
   { to: '/admin/unanswered', label: 'Unanswered', icon: QuestionIcon },
+  { to: '/admin/evals', label: 'Quality', icon: ChartIcon },
   { to: '/admin/settings', label: 'Clinic settings', icon: SettingsIcon },
   { to: '/admin/members', label: 'Staff', icon: PeopleIcon },
 ]
@@ -72,7 +73,7 @@ export function AdminLayout() {
             <NavItemLink
               key={item.to}
               item={item}
-              badge={item.to === 'unanswered' ? openQuestions : 0}
+              badge={item.to === '/admin/unanswered' ? openQuestions : 0}
               onNavigate={closeMenu}
             />
           ))}

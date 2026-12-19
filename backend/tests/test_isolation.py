@@ -91,6 +91,11 @@ async def test_cannot_change_another_clinics_rows(clinics, app_session, owner_en
             "UPDATE documents SET replaces_document_id = :a_document WHERE id = :b_document",
             "fk_documents_replaces_document_id",
         ),
+        (
+            "INSERT INTO eval_results (clinic_id, run_id, question_id) "
+            "VALUES (:b, :b_run, :a_question)",
+            "fk_eval_results_question_id",
+        ),
     ],
 )
 async def test_cross_clinic_links_are_rejected(clinics, owner_engine, sql, foreign_key):
@@ -103,6 +108,8 @@ async def test_cross_clinic_links_are_rejected(clinics, owner_engine, sql, forei
         "a_chunk": a.chunk_id,
         "a_conversation": a.conversation_id,
         "a_document": a.document_id,
+        "b_run": b.eval_run_id,
+        "a_question": a.eval_question_id,
     }
     with pytest.raises(IntegrityError, match=foreign_key):
         async with owner_engine.begin() as conn:

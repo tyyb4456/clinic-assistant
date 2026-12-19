@@ -12,7 +12,7 @@ from app.prompts import Prompts, Replies, get_prompts, get_replies
 from app.services.ingestion.embedder import Embedder
 from app.services.language import Language
 from app.services.llm import LLMCall, LLMClient
-from app.services.retrieval.hybrid import RetrievedChunk
+from app.services.retrieval.hybrid import TOP_K, RetrievedChunk
 
 AnswerStatus = Literal["answered", "not_in_docs", "handed_off", "refused"]
 Intent = Literal["info", "booking", "medical_advice", "emergency", "smalltalk", "unknown"]
@@ -54,6 +54,8 @@ class ChatDeps:
     # Retrieve with the English rewrite as well as the question as written. Off = Phase 2
     # behaviour (for comparing in evals).
     english_rewrite: bool = True
+    # How many chunks retrieval passes to the grader (evals compare settings; chat: TOP_K)
+    top_k: int = TOP_K
     prompts: Prompts = field(default_factory=get_prompts)
     replies: Replies = field(default_factory=get_replies)
     session_factory: async_sessionmaker[AsyncSession] = SessionLocal

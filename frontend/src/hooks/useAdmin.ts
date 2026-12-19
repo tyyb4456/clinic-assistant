@@ -6,6 +6,7 @@ import {
   withToken,
   type AdminDocument,
   type ClinicSettingsUpdate,
+  type EvalRun,
   type UnansweredStatus,
   type UploadInput,
 } from '../api/admin'
@@ -100,5 +101,44 @@ export function useUpdateClinicSettings() {
   return useMutation({
     mutationFn: (body: ClinicSettingsUpdate) => adminApi.updateClinic(fetcher, body),
     onSuccess: (saved) => client.setQueryData([...scope, 'clinic'], saved),
+  })
+}
+
+/** How often an eval run that is still going refreshes (runs are started from the command line). */
+export const RUNNING_EVAL_POLL_MS = 5000
+const RUNNING_EVAL_MAX_AGE_MS = 2 * 60 * 60 * 1000
+
+/** Unfinished and recent: probably still running. An old unfinished run was stopped. */
+export function isEvalRunning(run: Pick<EvalRun, 'finished_at' | 'started_at'>) {
+  return !run.finished_at && Date.now() - new Date(run.started_at).getTime() < RUNNING_EVAL_MAX_AGE_MS
+}
+
+export function useEvalRuns() {
+  const { fetcher, scope, enabled } = useAdminContext()
+  return useQuery({
+    queryKey: [...scope, 'evals'],
+    queryFn: () => adminApi.evalRuns(fetcher),
+    enabled,
+    refetchInterval: (query) => (query.state.data?.some(isEvalRunning) ? RUNNING_EVAL_POLL_MS : false),
+  })
+}
+
+/** One run with every result. Refreshes while it is still running. */
+export function useEvalRun(id: string | null) {
+  const { fetcher, scope, enabled } = useAdminContext()
+  return useQuery({
+    queryKey: [...scope, 'evals', id],
+    queryFn: () => adminApi.evalRun(fetcher, id!),
+    enabled: enabled && Boolean(id),
+    refetchInterval: (query) => (query.state.data && isEvalRunning(query.state.data) ? RUNNING_EVAL_POLL_MS : false),
+  })
+}
+
+export function useDeleteEvalRun() {
+  const { fetcher, scope } = useAdminContext()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => adminApi.deleteEvalRun(fetcher, id),
+    onSettled: () => client.invalidateQueries({ queryKey: [...scope, 'evals'] }),
   })
 }

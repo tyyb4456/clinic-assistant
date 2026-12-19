@@ -26,7 +26,9 @@ async def retrieve(state: ChatState, runtime: Runtime[ChatDeps]) -> ChatState:
     async with deps.session_factory() as session:
         await set_tenant(session, deps.clinic_id)
         rankings = [
-            await hybrid_search(session, deps.clinic_id, query, vector)
+            await hybrid_search(session, deps.clinic_id, query, vector, top_k=deps.top_k)
             for query, vector in zip(queries, vectors, strict=True)
         ]
-    return {"retrieved": rankings[0] if len(rankings) == 1 else merge_results(*rankings)}
+    if len(rankings) == 1:
+        return {"retrieved": rankings[0]}
+    return {"retrieved": merge_results(*rankings, top_k=deps.top_k)}

@@ -40,6 +40,14 @@ class Settings(BaseSettings):
     # cost 0; any other model without a price is recorded with an unknown (NULL) cost.
     llm_prices: dict[str, tuple[float, float]] = Field(default_factory=dict)
 
+    # Eval judge (evals/judge.py): any OpenAI-compatible API, ideally not the model being
+    # graded. Unset JUDGE_MODEL = the main LLM grades itself. With Google's endpoint
+    # (https://generativelanguage.googleapis.com/v1beta/openai/) and no JUDGE_API_KEY,
+    # GOOGLE_API_KEY is used.
+    judge_model: str = ""
+    judge_base_url: str = ""
+    judge_api_key: str = ""
+
     # Embeddings: Google Gemini. The vector size is fixed by the chunks.embedding column
     # (app.db.models.EMBEDDING_DIM); changing the model's size needs a migration.
     google_api_key: str = ""
@@ -70,6 +78,14 @@ class Settings(BaseSettings):
     def llm_model_list(self) -> list[str]:
         """The main model first, then the fallbacks."""
         return [m for m in [self.llm_model.strip(), *_split(self.llm_fallback_models)] if m]
+
+    @property
+    def judge_api_key_resolved(self) -> str:
+        if self.judge_api_key:
+            return self.judge_api_key
+        if "generativelanguage.googleapis.com" in self.judge_base_url:
+            return self.google_api_key
+        return self.llm_api_key
 
     @property
     def clerk_authorized_party_list(self) -> list[str]:
