@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     clerk_secret_key: str = ""
     # Browser origins allowed in a token's azp claim. Defaults to CORS_ORIGINS.
     clerk_authorized_parties: str = ""
+    # Signing secret of the Clerk webhook endpoint (whsec_...). Unset: the webhook is off.
+    clerk_webhook_signing_secret: str = ""
 
     # Where uploaded documents are stored, and the largest upload accepted
     upload_dir: str = "storage/uploads"

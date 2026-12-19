@@ -119,6 +119,9 @@ class User(Base):
     role: Mapped[str] = mapped_column(Text, nullable=False, server_default="staff")
     created_at: Mapped[datetime] = timestamp_now()
     last_seen_at: Mapped[datetime] = timestamp_now()
+    # Set by the Clerk webhook when the member leaves the organization. The row stays,
+    # because documents.uploaded_by points to it.
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 # ─────────────────────────────────────────

@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import func, update
+from sqlalchemy import case, func, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -194,7 +194,11 @@ async def log_unanswered(
     reason: str,
     language: str | None = None,
 ) -> None:
-    """Add the question to the owner's list, or count one more ask of it."""
+    """Add the question to the owner's list, or count one more ask of it.
+
+    A question the owner marked resolved that still can't be answered goes back to open.
+    An ignored one stays ignored."""
+    reopened = UnansweredQuestion.status == "resolved"
     await session.execute(
         insert(UnansweredQuestion)
         .values(
@@ -209,6 +213,10 @@ async def log_unanswered(
             set_={
                 "occurrences": UnansweredQuestion.occurrences + 1,
                 "last_asked_at": func.now(),
+                "status": case((reopened, "open"), else_=UnansweredQuestion.status),
+                "resolved_by_document_id": case(
+                    (reopened, None), else_=UnansweredQuestion.resolved_by_document_id
+                ),
             },
         )
     )

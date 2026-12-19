@@ -20,8 +20,19 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   const body = await response.json().catch(() => null)
 
   if (!response.ok) {
-    const message = body?.detail ?? `Request failed with status ${response.status}`
-    throw new ApiError(response.status, typeof message === 'string' ? message : JSON.stringify(message))
+    throw new ApiError(response.status, errorMessage(body?.detail) ?? `Request failed with status ${response.status}`)
   }
   return body as T
+}
+
+/** FastAPI sends `detail` as a string, or as a list of validation errors ({msg, loc}). */
+function errorMessage(detail: unknown): string | null {
+  if (typeof detail === 'string') return detail
+  if (Array.isArray(detail)) {
+    const messages = detail
+      .map((item) => (typeof item?.msg === 'string' ? item.msg.replace(/^Value error, /, '') : null))
+      .filter(Boolean)
+    if (messages.length) return messages.join('. ')
+  }
+  return detail == null ? null : JSON.stringify(detail)
 }

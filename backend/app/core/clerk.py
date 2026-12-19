@@ -56,7 +56,7 @@ class JwksKeySource(KeySource):
         return self._client.get_signing_key_from_jwt(token)
 
 
-def _map_role(raw: str | None) -> Role:
+def map_role(raw: str | None) -> Role:
     if not raw:
         return "staff"
     return _ROLE_MAP.get(raw.removeprefix("org:"), "staff")
@@ -102,7 +102,7 @@ class ClerkVerifier:
         return ClerkIdentity(
             user_id=claims["sub"],
             org_id=org_id,
-            role=_map_role(org_role),
+            role=map_role(org_role),
             session_id=claims.get("sid"),
         )
 

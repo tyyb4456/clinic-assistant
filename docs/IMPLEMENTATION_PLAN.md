@@ -275,15 +275,29 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 
 **Goal:** Staff manage documents and the owner sees the gaps, without touching the database.
 
+**Decisions**
+- Clerk's prebuilt components (`<SignIn/>`, `<OrganizationSwitcher/>`, `<OrganizationProfile/>`), themed with the chat's green, through `@clerk/react-router` (it navigates with our router). Clerk and the admin pages are lazy-loaded, so the patient chat never downloads them.
+- Webhook signatures are checked with the `svix` library (what Clerk sends webhooks through), not by hand.
+- Live document status by polling `GET /admin/documents` every 2 s, only while a document is `pending` or `processing`. No server push.
+- Admin data fetching with TanStack Query; every cache key includes the active organization, so switching clinics never shows the previous clinic's data.
+- Hand-written upload dropzone (one file at a time), no library.
+- Sidebar layout (a top bar with a menu on a phone); neutral surfaces with the chat's green as the accent.
+
 **Tasks**
-- [ ] Clerk React SDK: sign-in page, organization switcher, protected `/admin` routes, Clerk token sent on every admin API call
-- [ ] Owner-only actions (clinic settings, resolving unanswered questions) checked on the backend by role, not just hidden in the UI
-- [ ] Clerk webhook (`organizationMembership` deleted or role changed) to keep the `users` mirror in sync, with signature check
-- [ ] `DocumentsPage.tsx` with `DocumentTable.tsx` (title, category, version, status, uploaded at) and `UploadDropzone.tsx`
-- [ ] "Replace" action on a document, with live status (`processing` → `ready`)
-- [ ] `api/unanswered.py` + `UnansweredPage.tsx`: open questions sorted by how often they're asked, with language, reason and dates; mark as resolved (optionally linking the document that fixed it) or ignored
-- [ ] Clinic settings: handoff contact, emergency message, default language
-- [ ] Staff invites and removal happen in Clerk (organization members), linked from the admin panel
+- [x] Clerk React SDK: sign-in page, organization switcher, protected `/admin` routes, Clerk token sent on every admin API call
+- [x] Owner-only actions (clinic settings, resolving unanswered questions) checked on the backend by role, not just hidden in the UI
+- [x] Clerk webhook (`organizationMembership` deleted or role changed) to keep the `users` mirror in sync, with signature check
+- [x] `DocumentsPage.tsx` with `DocumentTable.tsx` (title, category, version, status, uploaded at) and `UploadDropzone.tsx`
+- [x] "Replace" action on a document, with live status (`processing` → `ready`)
+- [x] `api/unanswered.py` + `UnansweredPage.tsx`: open questions sorted by how often they're asked, with language, reason and dates; mark as resolved (optionally linking the document that fixed it) or ignored
+- [x] Clinic settings: handoff contact, emergency message, default language
+- [x] Staff invites and removal happen in Clerk (organization members), linked from the admin panel
+
+*Also added*
+- [x] Migration `0004`: `users.removed_at`. The webhook marks a removed member instead of deleting the row, because `documents.uploaded_by` points to it; signing in again (or being added back) clears it
+- [x] A resolved question that is asked again and still can't be answered goes back to `open` (an ignored one stays ignored)
+- [x] `/admin/choose-clinic` for a signed-in user with no active organization
+- [x] Tests: `test_unanswered.py`, `test_clinic_settings.py`, `test_webhooks.py` (isolation: another clinic's question is 404 and its document can't be linked; staff get 403 on owner-only actions; bad or replayed signatures are rejected)
 
 **Done when**
 - The demo works end to end: ask the fee → upload a new fee list in the admin panel → ask again → new fee

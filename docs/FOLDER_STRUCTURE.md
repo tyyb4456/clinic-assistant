@@ -37,7 +37,9 @@ clinic-assistant/
 │   │   │   ├── auth.py
 │   │   │   ├── chat.py           # POST /c/{slug}/chat (streaming), GET /c/{slug}/messages
 │   │   │   ├── documents.py      # upload, list, replace, delete
-│   │   │   ├── unanswered.py     # unanswered questions log
+│   │   │   ├── unanswered.py     # unanswered questions log (owner resolves / ignores)
+│   │   │   ├── clinic.py         # clinic settings (owner changes them)
+│   │   │   ├── webhooks.py       # Clerk webhook: keeps the users mirror in sync (svix signature)
 │   │   │   ├── evals.py          # run + fetch eval results
 │   │   │   ├── analytics.py      # usage, latency, cost
 │   │   │   └── health.py
@@ -54,7 +56,9 @@ clinic-assistant/
 │   │   │   │   └── reranker.py
 │   │   │   ├── llm.py            # model client, token + cost tracking
 │   │   │   ├── language.py       # English / Urdu / Roman Urdu detection
-│   │   │   └── safety.py         # emergency / medicine / rule-change keyword lists
+│   │   │   ├── safety.py         # emergency / medicine / rule-change keyword lists
+│   │   │   ├── unanswered.py     # list, resolve, ignore
+│   │   │   └── members.py        # Clerk membership events -> users mirror
 │   │   │
 │   │   ├── agents/               # LangGraph
 │   │   │   ├── graph.py          # wires the nodes together
@@ -121,6 +125,7 @@ clinic-assistant/
 │       │   │   ├── CitationChip.tsx
 │       │   │   └── SourceViewer.tsx    # opens the page, highlights the line
 │       │   ├── admin/
+│       │   │   ├── AdminLayout.tsx     # sidebar, org switcher, user button
 │       │   │   ├── DocumentTable.tsx
 │       │   │   ├── UploadDropzone.tsx
 │       │   │   └── UnansweredList.tsx
@@ -129,12 +134,15 @@ clinic-assistant/
 │       │       └── EvalResultsTable.tsx
 │       └── pages/
 │           ├── ChatPage.tsx            # patient-facing
-│           ├── admin/
-│           │   ├── DocumentsPage.tsx
-│           │   ├── UnansweredPage.tsx
-│           │   ├── EvalDashboardPage.tsx
-│           │   └── AnalyticsPage.tsx
-│           └── LoginPage.tsx
+│           └── admin/
+│               ├── AdminRoot.tsx       # lazy-loaded: ClerkProvider, query client, admin routes
+│               ├── SignInPage.tsx      # Clerk <SignIn/> (replaces LoginPage.tsx)
+│               ├── DocumentsPage.tsx
+│               ├── UnansweredPage.tsx
+│               ├── SettingsPage.tsx
+│               ├── MembersPage.tsx     # Clerk <OrganizationProfile/>: invites and removal
+│               ├── EvalDashboardPage.tsx
+│               └── AnalyticsPage.tsx
 │
 └── docs/
     ├── architecture.png

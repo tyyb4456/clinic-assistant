@@ -39,3 +39,8 @@ def make_token(key, *, org_id: str | None, role: str = "admin", version: int = 2
     claims |= overrides
     claims = {k: v for k, v in claims.items() if v is not None}
     return jwt.encode(claims, key, algorithm="RS256")
+
+
+def auth_headers(key, org_id: str, role: str = "admin", sub: str = "user_test_1") -> dict:
+    """Bearer header for a staff member of `org_id` (role "admin" = owner, "member" = staff)."""
+    return {"Authorization": f"Bearer {make_token(key, org_id=org_id, role=role, sub=sub)}"}

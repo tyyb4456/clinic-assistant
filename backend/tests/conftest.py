@@ -49,6 +49,8 @@ def pytest_configure(config) -> None:
     os.environ["MIGRATION_DATABASE_URL"] = owner_url.render_as_string(hide_password=False)
     os.environ["CLERK_ISSUER"] = "https://test.clerk.example"
     os.environ["CLERK_AUTHORIZED_PARTIES"] = "http://localhost:5173"
+    # The webhook is off unless a test turns it on with its own secret
+    os.environ["CLERK_WEBHOOK_SIGNING_SECRET"] = ""
     # Uploads go to a throwaway folder; no test may call the real embedding API
     os.environ["UPLOAD_DIR"] = tempfile.mkdtemp(prefix="clinic-test-uploads-")
     os.environ["GOOGLE_API_KEY"] = ""

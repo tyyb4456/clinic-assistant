@@ -15,7 +15,7 @@ Each clinic's data is isolated by Postgres row-level security; see [docs/DATABAS
 Only the database runs in Docker. The backend and frontend run in your terminal.
 
 ```bash
-cp .env.example .env                    # then fill in CLERK_ISSUER, CLERK_SECRET_KEY, GOOGLE_API_KEY and XKIRO_API_KEY
+cp .env.example .env                    # then fill in CLERK_ISSUER, CLERK_SECRET_KEY, GOOGLE_API_KEY and XKIRO_API_KEY (CLERK_WEBHOOK_SIGNING_SECRET is optional, see below)
 cp frontend/.env.example frontend/.env  # then fill in VITE_CLERK_PUBLISHABLE_KEY
 
 # 1. Database (Postgres + pgvector on localhost:5433)
@@ -57,7 +57,47 @@ uv run python -m scripts.seed_demo --clerk-org-id org_... # same, and link the C
 uv run python -m scripts.reset_demo --slug demo-clinic    # show what would be wiped; add --yes to wipe it
 ```
 
-Staff upload documents through `/admin/documents` (see http://localhost:8000/docs). Each upload is processed in the background: `pending` → `processing` → `ready` (or `failed`, with the reason; `POST /admin/documents/{id}/retry` tries again).
+Staff upload documents in the admin panel (below). Each upload is processed in the background: `pending` → `processing` → `ready` (or `failed`, with the reason; it can be retried).
+
+## Admin panel (staff)
+
+http://localhost:5173/admin. Staff sign in with Clerk and choose their clinic (Clerk organization) with the switcher. Signed out, every admin page goes to `/admin/sign-in`. Clerk and the admin pages load only under `/admin`; the patient chat never downloads them.
+
+| Page | What it does |
+|---|---|
+| Documents | Upload (drag and drop or pick; title and category), Replace, Retry a failed one, Delete. The list refreshes every 2 s while a document is processing. During a Replace the old version keeps answering patients until the new one is ready |
+| Unanswered | What patients asked that the documents don't cover, most asked first, with language, reason and dates. Resolve (optionally naming the document that now answers it), Ignore, Reopen. A resolved question asked again goes back to Open |
+| Clinic settings | Handoff phone number (told to patients and used for the call button), emergency message (added after "seek urgent care now"), default language |
+| Staff | Clerk's organization members page: invite by email, change roles, remove |
+
+Roles come from the Clerk organization role (`admin` = owner, `member` = staff) and are checked by the API on every call:
+
+| | Owner | Staff |
+|---|---|---|
+| Documents: upload, replace, retry, delete | Yes | Yes |
+| Read unanswered questions and settings | Yes | Yes |
+| Resolve / ignore unanswered questions, change settings | Yes | No (`403`) |
+| Invite or remove staff (in Clerk) | Yes | No |
+
+Admin API (all need `Authorization: Bearer <Clerk session token>`; another clinic's record is `404`):
+
+| Endpoint | |
+|---|---|
+| `GET /admin/me` | `user_id`, `role`, `clinic` |
+| `/admin/documents` | `POST` upload (`202`), `GET` list, `GET /{id}`, `POST /{id}/replace`, `POST /{id}/retry`, `DELETE /{id}` |
+| `GET /admin/unanswered?status=open` | `open` (default), `resolved`, `ignored` or `all` |
+| `PATCH /admin/unanswered/{id}` | Owner only. `{"status": "resolved", "resolved_by_document_id": "..."}`, or `ignored` / `open` |
+| `GET /admin/clinic`, `PATCH /admin/clinic` | Settings; `PATCH` is owner only and changes only the fields sent (`""` clears one) |
+
+### Clerk webhook (keeps the staff list in sync)
+
+`POST /webhooks/clerk` updates the `users` mirror when someone is added, changes role or is removed (a removed member's row is marked `removed_at`, not deleted, because their uploads point to it). It is off until `CLERK_WEBHOOK_SIGNING_SECRET` is set. Sign-in works without it: roles always come from the token.
+
+1. Clerk Dashboard → **Webhooks** → **Add Endpoint**. URL: `https://<public address of the API>/webhooks/clerk`. In dev, Clerk can't reach localhost, so run a tunnel (for example `cloudflared tunnel --url http://localhost:8000` or `ngrok http 8000`) and use its URL.
+2. Subscribe to `organizationMembership.created`, `organizationMembership.updated` and `organizationMembership.deleted`.
+3. Copy the endpoint's **Signing Secret** (`whsec_...`) into `.env` as `CLERK_WEBHOOK_SIGNING_SECRET` and restart the backend.
+
+Requests with a bad signature, or older than 5 minutes, are rejected (`400`).
 
 ## Chat (patients)
 

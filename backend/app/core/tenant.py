@@ -65,13 +65,14 @@ async def get_staff_context(
         )
     await set_tenant(session, clinic_id)
 
-    # Keep the users mirror up to date (first sign-in creates the row)
+    # Keep the users mirror up to date (first sign-in creates the row). A valid token for
+    # the organization means the person is a member now, even if a webhook said otherwise.
     user_id = await session.scalar(
         insert(User)
         .values(clinic_id=clinic_id, clerk_user_id=identity.user_id, role=identity.role)
         .on_conflict_do_update(
             constraint="uq_users_clinic_clerk_user",
-            set_={"role": identity.role, "last_seen_at": func.now()},
+            set_={"role": identity.role, "last_seen_at": func.now(), "removed_at": None},
         )
         .returning(User.id)
     )
