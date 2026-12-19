@@ -142,8 +142,11 @@ A wrong or missing token is `401` (none) or `404` (unknown, or another clinic's)
 
 - The session token is kept in `localStorage` (`clinic-chat:{slug}:session`). A session is created on the first message, and the history is loaded from `GET /messages` on reload. If the stored session no longer exists (for example after `reset_demo`), the next message starts a new one.
 - The SSE stream is read with a small hand-written parser (`src/api/sse.ts`), since the chat is a POST. It never reconnects, so a question is never sent twice by itself; a failed message shows "Tap to retry".
-- Ticks: clock (sending), one tick (the server accepted it), two blue ticks (the answer has started). While waiting, the header says "typing…", and after a few seconds a line says the documents are being checked. A live answer takes about 15 s.
-- Card styles: `handed_off` + `emergency` is a red card, `handed_off` (medical advice) is amber, and `refused` is grey. With a `handoff_contact` set, the card has a call button. The demo clinic has none, so its cards have no button.
+- Layout: a question-and-answer thread, not chat bubbles. Questions sit on the right in soft ink blue; answers run full width beside a rule. An ink-blue rule means the answer is backed by the clinic's documents, and the documents (with page numbers) are listed under it. A grey rule means a reply with no sources ("not in the documents").
+- Status: a question shows "Sending…" until the server accepts it, then its time. While waiting, the header says "Looking it up…", and after a few seconds a line under the dots says the documents are being checked. A live answer takes about 15 s.
+- The header has a call button when the clinic has a `handoff_contact`. The empty chat shows the language choice and four common questions; the note that the chat gives no medical advice sits under the message box.
+- Look: ballpoint-ink blue on clinic paper (tokens in `src/index.css`), Atkinson Hyperlegible Next for Latin text, chosen to be easy to read on small screens.
+- Card styles: `handed_off` + `emergency` is a red card, `handed_off` (medical advice) is amber, and `refused` is white. With a `handoff_contact` set, the card has a call button. The demo clinic has none, so its cards have no button.
 - Urdu text uses Noto Nastaliq Urdu (self-hosted with `@fontsource`; only the Arabic-script part is downloaded, and only when Urdu appears) and `dir="auto"`. Quick replies, the placeholder and the card titles follow the patient's language.
 
 How a message is handled (`backend/app/agents/graph.py`):

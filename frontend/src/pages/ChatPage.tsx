@@ -29,7 +29,7 @@ function ClinicChat({ slug }: { slug: string }) {
         title="Can't connect"
         body="The clinic's chat can't be reached right now. Check your internet connection."
         action={
-          <button type="button" onClick={reload} className="rounded-full bg-chat-header px-5 py-2 text-sm font-medium text-white">
+          <button type="button" onClick={reload} className="min-h-11 rounded-full bg-ink px-6 text-sm font-bold text-white hover:bg-ink-strong">
             Try again
           </button>
         }
@@ -44,9 +44,11 @@ function ClinicChat({ slug }: { slug: string }) {
     ? spoken
     : (picked ?? (isLanguage(clinic.default_language) ? clinic.default_language : 'en'))
 
+  const text = CHAT_TEXT[language]
+
   return (
-    <div className="flex h-dvh flex-col bg-chat-bg">
-      <ChatHeader name={clinic.name} typing={busy} />
+    <div className="flex h-dvh flex-col bg-paper">
+      <ChatHeader name={clinic.name} busy={busy} contact={clinic.handoff_contact} text={text} />
       <ChatWindow
         messages={messages}
         waiting={waiting}
@@ -55,10 +57,12 @@ function ClinicChat({ slug }: { slug: string }) {
         handoffContact={clinic.handoff_contact}
         onRetry={retry}
       >
-        {messages.length === 0 && <QuickReplies language={language} onLanguage={setPicked} onPick={send} disabled={busy} />}
+        {messages.length === 0 && (
+          <QuickReplies language={language} clinicName={clinic.name} onLanguage={setPicked} onPick={send} disabled={busy} />
+        )}
       </ChatWindow>
       <div className="mx-auto w-full max-w-3xl">
-        <ChatInput placeholder={CHAT_TEXT[language].placeholder} disabled={busy} onSend={send} />
+        <ChatInput placeholder={text.placeholder} disclaimer={text.disclaimer} disabled={busy} onSend={send} />
       </div>
     </div>
   )
@@ -66,25 +70,33 @@ function ClinicChat({ slug }: { slug: string }) {
 
 function ChatSkeleton() {
   return (
-    <div className="flex h-dvh flex-col bg-chat-bg" aria-busy="true">
-      <div className="flex items-center gap-3 bg-chat-header px-3 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5">
-        <div className="size-10 rounded-full bg-white/30" />
-        <div className="h-4 w-36 rounded bg-white/30" />
+    <div className="flex h-dvh flex-col bg-paper" aria-busy="true">
+      <div className="border-b border-line bg-white pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2.5 sm:px-6">
+          <div className="size-10 animate-pulse rounded-xl bg-ink-soft" />
+          <div className="flex flex-col gap-1.5">
+            <div className="h-4 w-40 animate-pulse rounded bg-ink-soft" />
+            <div className="h-3 w-28 animate-pulse rounded bg-ink-soft/70" />
+          </div>
+        </div>
       </div>
-      <div className="chat-pattern flex-1" />
+      <div className="mx-auto w-full max-w-3xl flex-1 px-4 pt-8 sm:px-6 sm:pt-14">
+        <div className="h-9 w-64 animate-pulse rounded-lg bg-ink-soft" />
+        <div className="mt-4 h-4 w-full max-w-md animate-pulse rounded bg-ink-soft/70" />
+      </div>
     </div>
   )
 }
 
 function ChatProblem({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
-    <main className="chat-pattern flex min-h-dvh items-center justify-center bg-chat-bg p-6">
-      <div className="max-w-sm rounded-2xl bg-white p-6 text-center shadow-sm">
-        <h1 className="text-lg font-semibold text-gray-900">{title}</h1>
-        <p className="mt-2 text-sm text-gray-600">{body}</p>
-        <div className="mt-4 flex flex-col items-center gap-3">
+    <main className="flex min-h-dvh items-center bg-paper p-6">
+      <div className="mx-auto w-full max-w-sm">
+        <h1 className="text-3xl leading-tight font-bold tracking-[-0.01em] text-ink-strong">{title}</h1>
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">{body}</p>
+        <div className="mt-6 flex items-center gap-5">
           {action}
-          <Link to="/" className="text-sm text-chat-header underline underline-offset-4">
+          <Link to="/" className="text-sm font-bold text-ink underline underline-offset-4">
             Home
           </Link>
         </div>

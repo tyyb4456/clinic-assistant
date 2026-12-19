@@ -5,7 +5,13 @@ import type { ChatError } from '../../hooks/useChat'
 export interface ChatText {
   label: string // in the language switcher
   placeholder: string
-  welcome: (clinic: string) => string
+  heading: string // empty chat, above the topics
+  intro: (clinic: string) => string
+  disclaimer: string // under the message box
+  subtitle: string // header, under the clinic name
+  working: string // header, while an answer is on its way
+  callShort: string // header button
+  sending: string
   quickReplies: { label: string; message: string }[]
   emergencyTitle: string
   doctorTitle: string
@@ -30,8 +36,14 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
   en: {
     label: 'English',
     placeholder: 'Type a message',
-    welcome: (clinic) =>
-      `Ask about ${clinic}: doctor timings, fees, test preparation or appointments. Answers come from the clinic's own documents. This chat can't give medical advice.`,
+    heading: 'How can we help?',
+    intro: (clinic) =>
+      `Ask ${clinic} about doctor timings, fees, test preparation or appointments. Answers come from the clinic's own documents.`,
+    disclaimer: "This chat can't give medical advice. In an emergency, go to the nearest hospital.",
+    subtitle: "Answers from the clinic's documents",
+    working: 'Looking it up…',
+    callShort: 'Call',
+    sending: 'Sending…',
     quickReplies: [
       { label: 'Doctor timings', message: 'What are the doctor timings?' },
       { label: 'Fees', message: 'What are the consultation fees?' },
@@ -59,8 +71,14 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
   ur: {
     label: 'اردو',
     placeholder: 'پیغام لکھیں',
-    welcome: (clinic) =>
-      `${clinic} کے بارے میں پوچھیں: ڈاکٹر کے اوقات، فیس، ٹیسٹ کی تیاری یا اپوائنٹمنٹ۔ جواب کلینک کی اپنی دستاویزات سے دیے جاتے ہیں۔ یہ چیٹ طبی مشورہ نہیں دے سکتی۔`,
+    heading: 'ہم کیسے مدد کر سکتے ہیں؟',
+    intro: (clinic) =>
+      `${clinic} سے ڈاکٹر کے اوقات، فیس، ٹیسٹ کی تیاری یا اپوائنٹمنٹ کے بارے میں پوچھیں۔ جواب کلینک کی اپنی دستاویزات سے دیے جاتے ہیں۔`,
+    disclaimer: 'یہ چیٹ طبی مشورہ نہیں دے سکتی۔ ایمرجنسی میں قریبی ہسپتال جائیں۔',
+    subtitle: 'جواب کلینک کی دستاویزات سے',
+    working: 'دیکھا جا رہا ہے…',
+    callShort: 'کال کریں',
+    sending: 'بھیجا جا رہا ہے…',
     quickReplies: [
       { label: 'ڈاکٹر کے اوقات', message: 'ڈاکٹر کے اوقات کیا ہیں؟' },
       { label: 'فیس', message: 'ڈاکٹر کی فیس کتنی ہے؟' },
@@ -88,8 +106,14 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
   roman_ur: {
     label: 'Roman Urdu',
     placeholder: 'Message likhein',
-    welcome: (clinic) =>
-      `${clinic} ke baare mein poochein: doctor ki timings, fees, test ki tayyari ya appointment. Jawab clinic ke apne documents se diye jate hain. Yeh chat medical mashwara nahi de sakti.`,
+    heading: 'Hum kaise madad kar sakte hain?',
+    intro: (clinic) =>
+      `${clinic} se doctor ki timings, fees, test ki tayyari ya appointment ke baare mein poochein. Jawab clinic ke apne documents se diye jate hain.`,
+    disclaimer: 'Yeh chat medical mashwara nahi de sakti. Emergency mein qareebi hospital jayen.',
+    subtitle: 'Jawab clinic ke documents se',
+    working: 'Dekha ja raha hai…',
+    callShort: 'Call karein',
+    sending: 'Bheja ja raha hai…',
     quickReplies: [
       { label: 'Doctor timings', message: 'Doctor ki timings kya hain?' },
       { label: 'Fees', message: 'Doctor ki fees kitni hai?' },
@@ -121,4 +145,9 @@ const ARABIC_SCRIPT = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/
 
 export function hasUrduScript(text: string): boolean {
   return ARABIC_SCRIPT.test(text)
+}
+
+/** A phone link for the clinic's handoff contact. */
+export function telHref(contact: string): string {
+  return `tel:${contact.replace(/[^\d+]/g, '')}`
 }

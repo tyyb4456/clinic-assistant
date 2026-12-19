@@ -1,21 +1,31 @@
 @import "tailwindcss";
 
 @theme {
-  --color-chat-header: #0b6e5b;
-  --color-chat-send: #10886f;
-  --color-chat-bg: #efeae2;
-  --color-bubble-out: #d9fdd3;
-  --color-tick-read: #2b9fd8;
+  /* Blue ballpoint ink on clinic paper: the colors of a clinic's handwritten slip */
+  --color-paper: #f7f8fb;
+  --color-line: #dfe3ee;
+  --color-ink: #22358f;
+  --color-ink-strong: #16224f;
+  --color-ink-soft: #e6eaf8;
+  --color-muted: #5b6380;
+  --color-stamp: #b42318;
+  --color-caution: #9a5b00;
+
+  /* Older names, still used by the admin pages: they follow the new palette */
+  --color-chat-header: var(--color-ink);
+  --color-chat-send: var(--color-ink);
+  --color-chat-bg: var(--color-paper);
   --color-notice: #fdf4c5;
-  /* Eval dashboard: the run compared against (validated as a pair with chat-send) */
-  --color-compare: #257de0;
+  /* Eval dashboard: the run compared against */
+  --color-compare: #c2410c;
 
+  --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
   /* Urdu script only (the font file covers Arabic-script letters); Latin falls back */
-  --font-urdu: "Noto Nastaliq Urdu", ui-sans-serif, system-ui, sans-serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --animate-fade-in: fade-in 200ms ease-out;
+  --animate-fade-in: fade-in 220ms cubic-bezier(0.2, 0, 0, 1);
   @keyframes fade-in {
-    from { opacity: 0; transform: translateY(2px); }
+    from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: none; }
   }
 }
@@ -23,24 +33,32 @@
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+  color: var(--color-ink-strong);
+  background: var(--color-paper);
 }
 
-/* Chat background: an original pattern of faint crosses, dots and capsules */
+/* Kept for admin pages that still reference it: now plain paper */
 .chat-pattern {
-  background-color: var(--color-chat-bg);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23b9ad9b' stroke-width='1.4' stroke-linecap='round' opacity='.45'%3E%3Cpath d='M20 14v12M14 20h12'/%3E%3Ccircle cx='78' cy='26' r='5'/%3E%3Crect x='48' y='66' width='22' height='9' rx='4.5' transform='rotate(-30 59 70)'/%3E%3Cpath d='M98 82v10M93 87h10'/%3E%3Ccircle cx='22' cy='92' r='2.5'/%3E%3Cpath d='M96 46c3-3 7 1 4 4l-4 4-4-4c-3-3 1-7 4-4z'/%3E%3C/svg%3E");
+  background-color: var(--color-paper);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
 }
 
 .typing-dot {
-  animation: typing-bounce 1.2s infinite ease-in-out;
+  animation: typing-pulse 1.2s infinite ease-in-out;
 }
 
-@keyframes typing-bounce {
-  0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
-  30% { transform: translateY(-4px); opacity: 1; }
+@keyframes typing-pulse {
+  0%, 60%, 100% { opacity: 0.25; }
+  30% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .typing-dot { animation: none; opacity: 0.7; }
+  .typing-dot { animation: none; opacity: 0.6; }
   .animate-fade-in, .animate-pulse { animation: none; }
 }

@@ -1,7 +1,7 @@
 import type { Citation } from '../../api/patient'
 import type { ChatText } from './chatText'
 
-/** "Source: Fee Schedule, p. 2" under an answer. One chip per document and page. */
+/** The documents an answer came from, under it. One entry per document and page. */
 export function CitationChips({ citations, text }: { citations: Citation[]; text: ChatText }) {
   const seen = new Set<string>()
   const unique = citations.filter((c) => {
@@ -13,7 +13,7 @@ export function CitationChips({ citations, text }: { citations: Citation[]; text
   if (!unique.length) return null
 
   return (
-    <ul className="mt-1.5 flex flex-wrap gap-1" aria-label={text.source}>
+    <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={text.source}>
       {unique.map((c) => (
         <CitationChip key={c.chunk_id} citation={c} text={text} />
       ))}
@@ -22,21 +22,21 @@ export function CitationChips({ citations, text }: { citations: Citation[]; text
 }
 
 export function CitationChip({ citation, text }: { citation: Citation; text: ChatText }) {
-  const page = citation.page_number ? `${text.separator}${text.page(citation.page_number)}` : ''
   return (
     <li
       dir="auto"
       title={citation.section_title ?? undefined}
-      className="inline-flex max-w-full items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] leading-4 text-emerald-800 ring-1 ring-emerald-700/15"
+      className="inline-flex max-w-full items-center gap-1.5 rounded-lg bg-white py-1 ps-1.5 pe-2.5 text-[13px] leading-5 ring-1 ring-line"
     >
-      <svg viewBox="0 0 16 16" className="size-3 shrink-0" aria-hidden="true" fill="currentColor">
-        <path d="M4 1.5h5.5L13 5v9.5H4z" opacity=".25" />
-        <path d="M4 1h5.7L13.5 4.8V15H3V1zm1 1v12h7.5V5.5H9V2zm5 .7V4.5h1.8z" />
+      <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-ink" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round">
+        <path d="M4 1.75h5.25L12.5 5v9.25H4z" />
+        <path d="M9 1.75V5.3h3.5M6 8.5h4.5M6 11h3" strokeLinecap="round" />
       </svg>
-      <span className="truncate">
-        {text.source}: {citation.document_title}
-        {page}
+      <span className="truncate font-bold text-ink-strong">
+        <span className="sr-only">{text.source}: </span>
+        {citation.document_title}
       </span>
+      {citation.page_number ? <span className="shrink-0 text-muted">{text.page(citation.page_number)}</span> : null}
     </li>
   )
 }

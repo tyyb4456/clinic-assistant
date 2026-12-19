@@ -25,7 +25,7 @@ A chat assistant that answers patient questions using only the clinic's own docu
 | Three languages | English, Urdu (اردو) and Roman Urdu ("doctor sahab kab aate hain?") |
 | Admin panel | Staff upload a new fee list and the next answer uses it |
 | Unanswered questions log | The owner sees what patients ask that the documents don't cover |
-| WhatsApp-style chat | Familiar green bubbles and ticks. Real WhatsApp integration comes later. |
+| Clear chat page | Questions and answers with the clinic documents each answer came from. Real WhatsApp integration comes later. |
 
 ---
 

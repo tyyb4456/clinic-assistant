@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react'
-import type { ChatMessage, Delivery } from '../../hooks/useChat'
+import type { ChatMessage } from '../../hooks/useChat'
+import { PhoneIcon } from './ChatHeader'
 import { CitationChips } from './CitationChip'
-import { CHAT_TEXT, type ChatText, hasUrduScript } from './chatText'
+import { CHAT_TEXT, type ChatText, hasUrduScript, telHref } from './chatText'
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
 
 interface Props {
   message: ChatMessage
   text: ChatText // in the message's language
-  /** First of a run of messages from the same side: draws the bubble's tail. */
-  tail: boolean
+  /** The first message in the thread: no gap above it. */
+  first: boolean
+  clinicName: string
   handoffContact: string | null
   onRetry?: () => void
 }
@@ -22,59 +24,73 @@ function toneOf(message: ChatMessage): Tone | null {
   return null
 }
 
-export function MessageBubble({ message, text, tail, handoffContact, onRetry }: Props) {
-  const outgoing = message.role === 'user'
-  const tone = outgoing ? null : toneOf(message)
+function urduClass(value: string, urdu = 'font-urdu leading-loose', other = ''): string {
+  return hasUrduScript(value) ? urdu : other
+}
+
+export function MessageBubble({ message, text, first, clinicName, handoffContact, onRetry }: Props) {
+  if (message.role === 'user') return <Question message={message} text={text} first={first} onRetry={onRetry} />
+  const tone = toneOf(message)
   if (tone) return <HandoffCard message={message} text={text} tone={tone} contact={handoffContact} />
+  return <Answer message={message} text={text} clinicName={clinicName} />
+}
 
+/** The patient's question: right-aligned, on soft ink. Each question opens a new exchange. */
+function Question({ message, text, first, onRetry }: { message: ChatMessage; text: ChatText; first: boolean; onRetry?: () => void }) {
   const failed = message.delivery === 'failed'
-  const sources = !outgoing && message.answerStatus === 'answered' ? (message.citations ?? []) : []
-  // With sources, the time goes on its own row under them; otherwise it floats after the text
-  const meta = (
-    <span
-      className={`inline-flex items-center gap-0.5 text-[11px] leading-none text-gray-500 select-none ${
-        sources.length ? '' : 'float-end ms-2 mt-1.5 -mb-1'
-      }`}
-    >
-      <time dateTime={message.createdAt.toISOString()}>{timeFormat.format(message.createdAt)}</time>
-      {outgoing && <Ticks delivery={message.delivery ?? 'sent'} />}
-    </span>
-  )
-
+  const sending = message.delivery === 'sending'
   return (
-    <div className={`flex flex-col ${outgoing ? 'items-end' : 'items-start'} ${tail ? 'mt-2' : 'mt-0.5'}`}>
+    <div className={`animate-fade-in flex flex-col items-end ${first ? 'mt-4' : 'mt-10'}`}>
       <div
-        className={`relative max-w-[85%] rounded-lg px-2.5 pt-1.5 pb-2 text-[15px] text-gray-900 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] sm:max-w-[70%] ${
-          outgoing ? 'bg-bubble-out' : 'bg-white'
-        } ${tail ? (outgoing ? 'rounded-se-none' : 'rounded-ss-none') : ''}`}
+        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-[16px] text-ink-strong sm:max-w-[75%] ${
+          failed ? 'bg-white ring-1 ring-stamp/40' : 'bg-ink-soft'
+        }`}
       >
-        {tail && <Tail outgoing={outgoing} />}
-        <MessageText content={message.content} streaming={message.streaming} />
-        {sources.length ? (
-          <>
-            <CitationChips citations={sources} text={text} />
-            <div className="mt-1 -mb-0.5 flex justify-end">{meta}</div>
-          </>
-        ) : (
-          meta
-        )}
+        <MessageText content={message.content} />
       </div>
-      {failed && (
+      {failed ? (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-1 inline-flex items-center gap-1.5 rounded px-1 text-xs font-medium text-red-700 hover:underline"
+          className="mt-1.5 inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1 text-[13px] font-bold text-stamp hover:underline"
         >
-          <svg viewBox="0 0 16 16" className="size-4" aria-hidden="true">
+          <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden="true">
             <circle cx="8" cy="8" r="7" fill="currentColor" />
             <path d="M8 4v5M8 11.2v.6" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
-          <span dir="auto" className={hasUrduScript(text.retry) ? 'font-urdu leading-loose' : ''}>
+          <span dir="auto" className={urduClass(text.retry)}>
             {errorText(message, text)} {text.retry}
           </span>
         </button>
+      ) : (
+        <p className="mt-1 px-1 text-xs text-muted">
+          {sending ? (
+            <span dir="auto" className={urduClass(text.sending)}>{text.sending}</span>
+          ) : (
+            <time dateTime={message.createdAt.toISOString()}>{timeFormat.format(message.createdAt)}</time>
+          )}
+        </p>
       )}
     </div>
+  )
+}
+
+/**
+ * The clinic's answer: full width, no bubble. An ink rule marks an answer backed by the
+ * clinic's documents; a grey one marks a reply without sources ("not in the documents").
+ */
+function Answer({ message, text, clinicName }: { message: ChatMessage; text: ChatText; clinicName: string }) {
+  const sources = message.answerStatus === 'answered' ? (message.citations ?? []) : []
+  const sourced = sources.length > 0 || message.streaming
+  return (
+    <article className="mt-4" aria-label={clinicName} dir={hasUrduScript(message.content) ? 'rtl' : undefined}>
+      <div className={`border-s-2 ps-4 ${sourced ? 'border-ink' : 'border-line'}`}>
+        <div className="text-[16px] text-ink-strong">
+          <MessageText content={message.content} streaming={message.streaming} relaxed />
+        </div>
+        {sources.length > 0 && <CitationChips citations={sources} text={text} />}
+      </div>
+    </article>
   )
 }
 
@@ -86,42 +102,45 @@ function errorText(message: ChatMessage, text: ChatText): string {
 }
 
 /** Plain text; **bold** is the only markup the assistant uses. */
-export function MessageText({ content, streaming }: { content: string; streaming?: boolean }) {
+export function MessageText({ content, streaming, relaxed }: { content: string; streaming?: boolean; relaxed?: boolean }) {
   const parts: ReactNode[] = content
     .split(/(\*\*[^*\n]+\*\*)/g)
     .map((part, i) => (part.startsWith('**') && part.endsWith('**') && part.length > 4 ? <strong key={i}>{part.slice(2, -2)}</strong> : part))
   return (
     <span
       dir="auto"
-      className={`block whitespace-pre-wrap break-words ${hasUrduScript(content) ? 'font-urdu text-base leading-[2.1]' : 'leading-snug'}`}
+      className={`block whitespace-pre-wrap break-words ${
+        hasUrduScript(content) ? 'font-urdu leading-[2.1]' : relaxed ? 'leading-[1.6]' : 'leading-normal'
+      }`}
     >
       {parts}
-      {streaming && <span className="ms-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-gray-400 align-middle" aria-hidden="true" />}
+      {streaming && <span className="ms-1 inline-block h-4 w-[3px] animate-pulse rounded-full bg-ink align-[-2px]" aria-hidden="true" />}
     </span>
   )
 }
 
 const TONES: Record<Tone, { card: string; icon: string; title: string; button: string }> = {
   emergency: {
-    card: 'bg-red-50 ring-red-300 border-s-red-600',
-    icon: 'bg-red-600 text-white',
-    title: 'text-red-800',
-    button: 'bg-red-600 text-white hover:bg-red-700',
+    card: 'bg-red-50 ring-stamp/30',
+    icon: 'bg-stamp text-white',
+    title: 'text-stamp',
+    button: 'bg-stamp text-white hover:bg-red-800',
   },
   doctor: {
-    card: 'bg-amber-50 ring-amber-300 border-s-amber-500',
-    icon: 'bg-amber-500 text-white',
-    title: 'text-amber-900',
-    button: 'bg-amber-600 text-white hover:bg-amber-700',
+    card: 'bg-amber-50 ring-caution/30',
+    icon: 'bg-caution text-white',
+    title: 'text-caution',
+    button: 'bg-ink text-white hover:bg-ink-strong',
   },
   refused: {
-    card: 'bg-white ring-gray-300 border-s-gray-400',
-    icon: 'bg-gray-500 text-white',
-    title: 'text-gray-700',
-    button: 'bg-gray-700 text-white hover:bg-gray-800',
+    card: 'bg-white ring-line',
+    icon: 'bg-muted text-white',
+    title: 'text-ink-strong',
+    button: 'bg-ink text-white',
   },
 }
 
+/** Emergencies, questions for a doctor and refused requests: a card with a clear next step. */
 function HandoffCard({
   message,
   text,
@@ -136,42 +155,32 @@ function HandoffCard({
   const style = TONES[tone]
   const title = tone === 'emergency' ? text.emergencyTitle : tone === 'doctor' ? text.doctorTitle : text.refusedTitle
   return (
-    <div className="mt-2 flex justify-start">
-      <article
-        role={tone === 'emergency' ? 'alert' : undefined}
-        className={`w-[85%] rounded-lg border-s-4 p-3 shadow-sm ring-1 sm:w-[70%] ${style.card}`}
-      >
-        <header className="mb-1.5 flex items-center gap-2">
-          <span className={`grid size-6 shrink-0 place-items-center rounded-full ${style.icon}`} aria-hidden="true">
-            <ToneIcon tone={tone} />
-          </span>
-          <h2 dir="auto" className={`text-sm font-semibold ${style.title} ${hasUrduScript(title) ? 'font-urdu leading-loose' : ''}`}>
-            {title}
-          </h2>
-        </header>
-        <div className="text-[15px] text-gray-900">
-          <MessageText content={message.content} />
-        </div>
-        <footer className="mt-2 flex items-center justify-between gap-2">
-          {contact && tone !== 'refused' ? (
-            <a
-              href={`tel:${contact.replace(/[^\d+]/g, '')}`}
-              className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium ${style.button}`}
-            >
-              <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
-                <path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z" />
-              </svg>
-              <span dir="auto">{text.call(contact)}</span>
-            </a>
-          ) : (
-            <span />
-          )}
-          <time className="text-[11px] text-gray-500" dateTime={message.createdAt.toISOString()}>
-            {timeFormat.format(message.createdAt)}
-          </time>
-        </footer>
-      </article>
-    </div>
+    <article
+      role={tone === 'emergency' ? 'alert' : undefined}
+      dir={hasUrduScript(message.content) ? 'rtl' : undefined}
+      className={`animate-fade-in mt-4 rounded-2xl p-4 ring-1 ${style.card}`}
+    >
+      <header className="flex items-center gap-2.5">
+        <span className={`grid size-7 shrink-0 place-items-center rounded-full ${style.icon}`} aria-hidden="true">
+          <ToneIcon tone={tone} />
+        </span>
+        <h2 dir="auto" className={`text-[17px] font-bold ${style.title} ${urduClass(title)}`}>
+          {title}
+        </h2>
+      </header>
+      <div className="mt-2 text-[16px] text-ink-strong">
+        <MessageText content={message.content} relaxed />
+      </div>
+      {contact && tone !== 'refused' && (
+        <a
+          href={telHref(contact)}
+          className={`mt-3.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-bold transition-colors sm:inline-flex sm:w-auto ${style.button}`}
+        >
+          <PhoneIcon />
+          <span dir="auto">{text.call(contact)}</span>
+        </a>
+      )}
+    </article>
   )
 }
 
@@ -196,54 +205,6 @@ function ToneIcon({ tone }: { tone: Tone }) {
     <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
       <circle cx="8" cy="8" r="5.5" />
       <path d="M4.2 11.8l7.6-7.6" />
-    </svg>
-  )
-}
-
-function Tail({ outgoing }: { outgoing: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 8 13"
-      className={`absolute top-0 h-[13px] w-2 ${outgoing ? '-end-2 text-bubble-out' : '-start-2 -scale-x-100 text-white'}`}
-      aria-hidden="true"
-    >
-      <path d="M0 0h8L1.6 8.5C.9 9.4 0 9 0 7.8z" fill="currentColor" />
-    </svg>
-  )
-}
-
-const TICK_LABEL: Record<Delivery, string> = {
-  sending: 'Sending',
-  sent: 'Sent',
-  read: 'Answered',
-  failed: 'Not sent',
-}
-
-function Ticks({ delivery }: { delivery: Delivery }) {
-  if (delivery === 'failed') return null
-  if (delivery === 'sending') {
-    return (
-      <svg viewBox="0 0 16 16" className="ms-0.5 size-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" aria-label={TICK_LABEL.sending} role="img">
-        <circle cx="8" cy="8" r="5.5" />
-        <path d="M8 5v3.2l2 1.3" strokeLinecap="round" />
-      </svg>
-    )
-  }
-  const read = delivery === 'read'
-  return (
-    <svg
-      viewBox="0 0 18 12"
-      className={`ms-0.5 h-3 w-[18px] ${read ? 'text-tick-read' : 'text-gray-500'}`}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-label={TICK_LABEL[delivery]}
-      role="img"
-    >
-      <path d="M1.5 6.5l3 3 6-7" />
-      {read && <path d="M7.5 9.2l.4.3 6-7" />}
     </svg>
   )
 }
