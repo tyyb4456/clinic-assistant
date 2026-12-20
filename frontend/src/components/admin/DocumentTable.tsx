@@ -128,7 +128,7 @@ function ReplacementLine({
   const failed = next.status === 'failed'
   return (
     <div
-      className={`mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg px-3 py-2 text-xs ${
+      className={`mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-3 py-2 text-xs ${
         failed ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'
       }`}
     >

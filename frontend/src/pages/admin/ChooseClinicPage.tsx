@@ -17,10 +17,10 @@ export function ChooseClinicPage() {
 
   const hasTask = clerk.session?.currentTask?.key === 'choose-organization'
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-gray-50 p-4">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-clay-canvas p-4">
       <div className="max-w-sm text-center">
-        <h1 className="text-lg font-semibold text-gray-900">Choose your clinic</h1>
-        <p className="mt-1 text-sm text-gray-600">
+        <h1 className="text-2xl font-extrabold tracking-[-0.02em] text-clay-ink">Choose your clinic</h1>
+        <p className="mt-2 text-sm leading-relaxed text-clay-muted">
           Each clinic is an organization. Pick the one you work at; ask the clinic owner for an invite if it isn't listed.
         </p>
       </div>

@@ -117,7 +117,7 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
               id={ids.language}
               value={language}
               onChange={(e) => setLanguage(e.target.value as Language)}
-              className={`${inputClass} max-w-xs bg-white`}
+              className={`${inputClass} max-w-xs bg-clay-surface`}
             >
               {LANGUAGES.map((l) => (
                 <option key={l.value} value={l.value}>
@@ -159,7 +159,7 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
 }
 
 const inputClass =
-  'h-9 w-full rounded-lg border border-gray-300 px-3 text-sm text-gray-900 focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none disabled:bg-gray-50 disabled:text-gray-600'
+  'h-9 w-full rounded-xl border border-gray-300 px-3 text-sm text-gray-900 focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none disabled:bg-gray-50 disabled:text-gray-600'
 
 function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (

@@ -29,11 +29,11 @@ export function Dialog({ open, title, onClose, children, footer }: DialogProps) 
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose() // backdrop click
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-xl bg-white p-0 text-gray-900 shadow-xl backdrop:bg-gray-900/40"
+      className="clay-dialog m-auto w-[calc(100%-2rem)] max-w-lg rounded-[28px] bg-clay-cream p-0 text-clay-ink shadow-clay-xl"
     >
       {open && (
         <div className="p-6">
-          <h2 id={titleId} className="text-base font-semibold">
+          <h2 id={titleId} className="text-lg font-extrabold tracking-[-0.01em]">
             {title}
           </h2>
           <div className="mt-3 text-sm text-gray-700">{children}</div>

@@ -58,7 +58,7 @@ export function DocumentsPage() {
         {notice && (
           <div
             role="status"
-            className={`flex items-start justify-between gap-3 rounded-lg px-4 py-3 text-sm ${
+            className={`flex items-start justify-between gap-3 rounded-xl px-4 py-3 text-sm ${
               notice.tone === 'success' ? 'bg-emerald-50 text-emerald-900' : 'bg-gray-100 text-gray-800'
             }`}
           >
@@ -202,7 +202,7 @@ function UploadPanel({ onUploaded }: { onUploaded: (result: UploadResponse) => v
       }}
       className="flex flex-col gap-4"
     >
-      <div className="flex items-center justify-between gap-3 rounded-lg bg-gray-50 px-4 py-3 text-sm">
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3 text-sm">
         <span className="min-w-0 truncate font-medium text-gray-900">{file.name}</span>
         <span className="shrink-0 text-xs text-gray-500">{(file.size / 1024).toFixed(0)} KB</span>
       </div>
@@ -214,7 +214,7 @@ function UploadPanel({ onUploaded }: { onUploaded: (result: UploadResponse) => v
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
-            className="h-9 rounded-lg border border-gray-300 px-3 font-normal focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
+            className="h-9 rounded-xl border border-gray-300 px-3 font-normal focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
           />
         </label>
         <label htmlFor={categoryId} className="flex flex-col gap-1.5 text-sm font-medium text-gray-800">
@@ -223,7 +223,7 @@ function UploadPanel({ onUploaded }: { onUploaded: (result: UploadResponse) => v
             id={categoryId}
             value={category}
             onChange={(e) => setCategory(e.target.value as Category)}
-            className="h-9 rounded-lg border border-gray-300 bg-white px-2.5 font-normal focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
+            className="h-9 rounded-xl border border-gray-300 bg-clay-surface px-2.5 font-normal focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
           >
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
@@ -270,7 +270,7 @@ function ReplaceDialog({
         is ready, then it is switched over at once.
       </p>
       {replace.isPending ? (
-        <div className="flex items-center gap-3 rounded-xl border border-gray-200 px-4 py-6 text-sm text-gray-600">
+        <div className="flex items-center gap-3 rounded-[22px] bg-clay-cream px-4 py-6 shadow-clay text-sm text-gray-600">
           <Spinner /> Uploading…
         </div>
       ) : (

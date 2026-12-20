@@ -72,7 +72,7 @@ export function EvalDashboardPage() {
             Runs are started from the command line and take about 15 minutes on the free model. Results show up here as
             they come in.
           </p>
-          <pre className="mt-4 overflow-x-auto rounded-lg bg-gray-900 px-4 py-3 text-xs leading-relaxed text-gray-100">
+          <pre className="mt-4 overflow-x-auto rounded-xl bg-gray-900 px-4 py-3 text-xs leading-relaxed text-gray-100">
             {RUN_COMMAND}
           </pre>
         </Card>
@@ -222,7 +222,7 @@ function RunSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 max-w-xs rounded-lg border border-gray-300 bg-white px-2.5 text-sm font-normal text-gray-900 focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
+        className="h-9 max-w-xs rounded-xl border border-gray-300 bg-clay-surface px-2.5 text-sm font-normal text-gray-900 focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
       >
         {allowNone && <option value="">Nothing</option>}
         {runs.map((r) => (
@@ -271,7 +271,7 @@ function Segmented<T extends string>({
   options: { value: T; label: string }[]
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg bg-gray-100 p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl bg-gray-100 p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -280,7 +280,7 @@ function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-            value === o.value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+            value === o.value ? 'bg-clay-surface text-gray-900 shadow-clay' : 'text-gray-600 hover:text-gray-900'
           }`}
         >
           {o.label}

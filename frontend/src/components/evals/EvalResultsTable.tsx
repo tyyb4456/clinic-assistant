@@ -62,7 +62,7 @@ export function EvalResultsTable({ results, runLabel, compare }: Props) {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as EvalCategory | 'all')}
-            className="h-8 rounded-lg border border-gray-300 bg-white px-2 text-sm focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
+            className="h-8 rounded-xl border border-gray-300 bg-clay-surface px-2 text-sm focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
           >
             <option value="all">All ({results.length})</option>
             {EVAL_CATEGORIES.filter((c) => counts.has(c.value)).map((c) => (
@@ -228,7 +228,7 @@ function Details({ result: r, label }: { result: EvalResult; label?: string }) {
 
 function Field({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white px-3 py-2">
+    <div className="rounded-xl border border-gray-200 bg-clay-surface px-3 py-2">
       <p className="text-xs font-medium text-gray-500">{title}</p>
       <div className="mt-1 text-gray-800">{children}</div>
     </div>

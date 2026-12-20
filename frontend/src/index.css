@@ -146,6 +146,63 @@
   --clay-mint-glow: rgb(95 191 154 / 0.35);
 }
 
+/*
+ * Admin panel: its pages use Tailwind's gray/emerald/red/amber scales. Inside .clay-admin those
+ * scales are re-pointed at warm clay values (and at night values in dark mode), so every admin
+ * page follows the clay theme without rewriting each class. Utilities read these variables at
+ * use, so the override only reaches elements inside the admin wrapper.
+ */
+.clay-admin {
+  --color-gray-50: #f8f3ea;
+  --color-gray-100: #f1e9db;
+  --color-gray-200: #e7dccb;
+  --color-gray-300: #d6c8b2;
+  --color-gray-400: #93a39e;
+  --color-gray-500: #5f736e;
+  --color-gray-600: #4a5f5b;
+  --color-gray-700: #344a46;
+  --color-gray-800: #233b37;
+  --color-gray-900: #17332f;
+  --color-emerald-50: #e3f4ec;
+  --color-emerald-200: #b9e2cf;
+  --color-emerald-700: #1f6b55;
+  --color-emerald-800: #1a5a48;
+  --color-emerald-900: #134537;
+  /* The old blue accents: clay green here; this run's bars in mint */
+  --color-chat-header: var(--color-clay-deep);
+  --color-chat-send: var(--color-clay-mint-strong);
+}
+
+[data-theme='dark'] .clay-admin {
+  --color-gray-50: #1d3631;
+  --color-gray-100: #223d37;
+  --color-gray-200: #2c4842;
+  --color-gray-300: #3b5a53;
+  --color-gray-400: #7d948e;
+  --color-gray-500: #98ada7;
+  --color-gray-600: #a9bdb7;
+  --color-gray-700: #c3d3ce;
+  --color-gray-800: #d7e3df;
+  --color-gray-900: #e6f0ec;
+  --color-emerald-50: #1d4236;
+  --color-emerald-200: #2f6652;
+  --color-emerald-700: #8fdcbb;
+  --color-emerald-800: #a6e6ca;
+  --color-emerald-900: #c3f0db;
+  --color-red-50: #3f2220;
+  --color-red-200: #6b3a35;
+  --color-red-300: #8a4c45;
+  --color-red-700: #ffab9a;
+  --color-red-800: #ffc0b3;
+  --color-red-900: #ffd5cc;
+  --color-amber-50: #3a2f1a;
+  --color-amber-200: #66532c;
+  --color-amber-700: #f3c97f;
+  --color-amber-800: #f7d79c;
+  --color-amber-900: #fae4b8;
+  --color-compare: #f08a4b;
+}
+
 /* Native controls and scrollbars follow the theme on the clay pages only */
 #landing, .clay-scope { color-scheme: light; }
 [data-theme='dark'] #landing, [data-theme='dark'] .clay-scope { color-scheme: dark; }

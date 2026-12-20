@@ -1,17 +1,21 @@
 import { SignIn, SignUp } from '@clerk/react-router'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { ThemeToggle } from '../../theme/ThemeToggle'
+import { SITE } from '../../components/landing/site'
 
 function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-gray-50 p-4">
-      <Link to="/" className="flex items-center gap-2.5">
-        <span className="flex size-9 items-center justify-center rounded-lg bg-chat-header text-white">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className="size-5" aria-hidden>
-            <path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z" />
-          </svg>
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-clay-canvas bg-[radial-gradient(55%_45%_at_85%_10%,var(--color-clay-glow-mint),transparent_70%),radial-gradient(45%_40%_at_5%_95%,var(--color-clay-glow-sky),transparent_70%)] p-4">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+      <Link to="/" className="flex items-center gap-3 rounded-full pr-2">
+        <img {...SITE.avatar} alt="" className="size-11 rounded-full bg-clay-mint shadow-clay" />
+        <span className="leading-tight">
+          <span className="block text-lg font-extrabold tracking-[-0.01em] text-clay-ink">{SITE.brand}</span>
+          <span className="block text-xs font-semibold text-clay-muted">Clinic admin</span>
         </span>
-        <span className="font-semibold text-gray-900">Front Desk · Clinic admin</span>
       </Link>
       {children}
     </main>

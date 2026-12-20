@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { ApiError } from '../../api/client'
+import { useTheme, type Theme } from '../../theme/theme'
 import { AdminLayout } from '../../components/admin/AdminLayout'
 import { RequireStaff } from '../../components/admin/RequireStaff'
 import { ChooseClinicPage } from './ChooseClinicPage'
@@ -15,13 +16,52 @@ import { UnansweredPage } from './UnansweredPage'
 
 const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY as string | undefined
 
-/** Clerk theme: neutral surfaces, the chat's green as the accent. */
-const clerkAppearance = {
-  variables: {
-    colorPrimary: '#0b6e5b',
-    borderRadius: '0.5rem',
-    fontFamily: 'inherit',
+/**
+ * Clerk draws its own widgets (sign-in, user menu, clinic switcher), often in portals outside the
+ * admin wrapper, so they get the clay colours as values, one set per theme. Mirrors index.css.
+ */
+const CLERK_COLORS: Record<Theme, Record<string, string>> = {
+  light: {
+    colorPrimary: '#1f6b55',
+    colorPrimaryForeground: '#ffffff',
+    colorBackground: '#fffaf1',
+    colorForeground: '#17332f',
+    colorMutedForeground: '#4a5f5b',
+    colorMuted: '#f1e9db',
+    colorNeutral: '#17332f',
+    colorInput: '#ffffff',
+    colorInputForeground: '#17332f',
+    colorBorder: '#e7dccb',
+    colorRing: '#1f6b55',
+    colorDanger: '#b42318',
+    colorModalBackdrop: 'rgb(23 51 47 / 0.45)',
   },
+  dark: {
+    colorPrimary: '#5fbf9a',
+    colorPrimaryForeground: '#0f221f',
+    colorBackground: '#172d28',
+    colorForeground: '#e6f0ec',
+    colorMutedForeground: '#a3b8b2',
+    colorMuted: '#223d37',
+    colorNeutral: '#e6f0ec',
+    colorInput: '#1f3832',
+    colorInputForeground: '#e6f0ec',
+    colorBorder: '#2c4842',
+    colorRing: '#7dd3af',
+    colorDanger: '#ff9e7d',
+    colorShadow: '#000000',
+    colorModalBackdrop: 'rgb(0 0 0 / 0.55)',
+  },
+}
+
+function clerkAppearance(theme: Theme) {
+  return {
+    variables: { ...CLERK_COLORS[theme], borderRadius: '1rem', fontFamily: 'inherit' },
+    elements: {
+      cardBox: 'shadow-clay-xl rounded-[28px]',
+      socialButtonsBlockButton: 'bg-clay-surface shadow-clay ring-1 ring-clay-cream-deep hover:shadow-clay-lg',
+    },
+  }
 }
 
 function newQueryClient() {
@@ -42,12 +82,15 @@ function newQueryClient() {
  */
 export default function AdminRoot() {
   const [queryClient] = useState(newQueryClient)
+  const { theme } = useTheme()
 
   if (!PUBLISHABLE_KEY) {
     return (
-      <main className="mx-auto max-w-md p-6 text-sm text-gray-700">
-        Staff sign-in is not configured: set <code>VITE_CLERK_PUBLISHABLE_KEY</code> in{' '}
-        <code>frontend/.env</code> and restart the dev server.
+      <main className="clay-scope clay-admin min-h-dvh bg-clay-canvas p-6 text-sm text-clay-ink">
+        <p className="mx-auto max-w-md">
+          Staff sign-in is not configured: set <code>VITE_CLERK_PUBLISHABLE_KEY</code> in <code>frontend/.env</code> and
+          restart the dev server.
+        </p>
       </main>
     )
   }
@@ -55,7 +98,7 @@ export default function AdminRoot() {
   return (
     <ClerkProvider
       publishableKey={PUBLISHABLE_KEY}
-      appearance={clerkAppearance}
+      appearance={clerkAppearance(theme)}
       signInUrl="/admin/sign-in"
       signUpUrl="/admin/sign-up"
       signInFallbackRedirectUrl="/admin"
@@ -64,6 +107,8 @@ export default function AdminRoot() {
       taskUrls={{ 'choose-organization': '/admin/choose-clinic' }}
     >
       <QueryClientProvider client={queryClient}>
+        {/* clay-scope: clay focus ring and color-scheme; clay-admin: the admin palette (index.css) */}
+        <div className="clay-scope clay-admin min-h-dvh bg-clay-canvas text-clay-ink">
         <Routes>
           <Route path="sign-in/*" element={<SignInPage />} />
           <Route path="sign-up/*" element={<SignUpPage />} />
@@ -84,6 +129,7 @@ export default function AdminRoot() {
             <Route path="*" element={<Navigate to="/admin/documents" replace />} />
           </Route>
         </Routes>
+        </div>
       </QueryClientProvider>
     </ClerkProvider>
   )

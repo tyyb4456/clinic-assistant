@@ -66,11 +66,11 @@ export function UploadDropzone({ onFile, disabled = false, compact = false }: Pr
         } ${
           dragging
             ? 'border-chat-header bg-emerald-50'
-            : 'border-gray-300 bg-white'
+            : 'border-gray-300 bg-clay-surface'
         } ${disabled ? 'opacity-60' : ''}`}
       >
         <span
-          className={`flex size-10 items-center justify-center rounded-full ${dragging ? 'bg-chat-header text-white' : 'bg-gray-100 text-gray-500'}`}
+          className={`flex size-10 items-center justify-center rounded-full ${dragging ? 'bg-clay-mint text-clay-deep' : 'bg-gray-100 text-gray-500'}`}
         >
           <UploadIcon />
         </span>

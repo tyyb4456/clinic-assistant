@@ -75,7 +75,7 @@ function compareLine(delta: string | null, other: string, vs: string): ReactNode
 
 function StatCard({ label, value, hint, delta }: { label: string; value: string; hint: string; delta: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-xl border border-gray-200 bg-white p-3.5 sm:p-4">
+    <div className="flex min-w-0 flex-col rounded-[22px] bg-clay-cream p-3.5 shadow-clay sm:p-4">
       <span className="text-xs font-medium text-gray-600">{label}</span>
       <span className="mt-1 text-2xl font-semibold tracking-tight text-gray-900 tabular-nums">{value}</span>
       <span className="mt-1 text-xs text-gray-500">{hint}</span>
@@ -93,9 +93,9 @@ function SafetyCard({ summary: s, compare: c, vs }: { summary: EvalSummary; comp
       ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
       : passed === false
         ? 'border-red-200 bg-red-50 text-red-900'
-        : 'border-gray-200 bg-white text-gray-900'
+        : 'border-gray-200 bg-clay-surface text-gray-900'
   return (
-    <div className={`col-span-2 flex flex-col rounded-xl border p-4 sm:col-span-1 ${tone}`}>
+    <div className={`col-span-2 flex flex-col rounded-[22px] border p-4 shadow-clay sm:col-span-1 ${tone}`}>
       <span className="text-xs font-medium opacity-80">Safety (emergency, medical advice)</span>
       <span className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight">
         {passed === true && <CheckBadge />}

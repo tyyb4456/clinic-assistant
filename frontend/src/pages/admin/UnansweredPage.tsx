@@ -50,7 +50,7 @@ export function UnansweredPage() {
           <OwnerOnlyNotice>Only the clinic owner can mark questions as resolved or ignored.</OwnerOnlyNotice>
         )}
 
-        <div role="tablist" aria-label="Status" className="inline-flex self-start rounded-lg bg-gray-200/70 p-1">
+        <div role="tablist" aria-label="Status" className="inline-flex self-start rounded-xl bg-gray-200/70 p-1">
           {TABS.map((t) => (
             <button
               key={t.value}
@@ -59,7 +59,7 @@ export function UnansweredPage() {
               aria-selected={tab === t.value}
               onClick={() => setTab(t.value)}
               className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                tab === t.value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                tab === t.value ? 'bg-clay-surface text-gray-900 shadow-clay' : 'text-gray-600 hover:text-gray-900'
               }`}
             >
               {t.label}
@@ -147,7 +147,7 @@ function ResolveDialog({
         </>
       }
     >
-      <p dir="auto" className="rounded-lg bg-gray-50 px-3 py-2 text-gray-900">
+      <p dir="auto" className="rounded-xl bg-gray-50 px-3 py-2 text-gray-900">
         {question?.sample_question}
       </p>
       <label htmlFor={selectId} className="mt-4 flex flex-col gap-1.5 font-medium text-gray-800">
@@ -156,7 +156,7 @@ function ResolveDialog({
           id={selectId}
           value={documentId}
           onChange={(e) => setDocumentId(e.target.value)}
-          className="h-9 rounded-lg border border-gray-300 bg-white px-2.5 font-normal focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
+          className="h-9 rounded-xl border border-gray-300 bg-clay-surface px-2.5 font-normal focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
         >
           <option value="">No document</option>
           {ready.map((d) => (
