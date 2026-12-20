@@ -35,15 +35,15 @@ export function MessageBubble({ message, text, first, clinicName, handoffContact
   return <Answer message={message} text={text} clinicName={clinicName} />
 }
 
-/** The patient's question: right-aligned, on soft ink. Each question opens a new exchange. */
+/** The patient's question: a sky-blue clay bubble on the right. Each question opens a new exchange. */
 function Question({ message, text, first, onRetry }: { message: ChatMessage; text: ChatText; first: boolean; onRetry?: () => void }) {
   const failed = message.delivery === 'failed'
   const sending = message.delivery === 'sending'
   return (
-    <div className={`animate-fade-in flex flex-col items-end ${first ? 'mt-4' : 'mt-10'}`}>
+    <div className={`flex flex-col items-end ${first ? 'mt-2' : 'mt-7'}`}>
       <div
-        className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-[16px] text-ink-strong sm:max-w-[75%] ${
-          failed ? 'bg-white ring-1 ring-stamp/40' : 'bg-ink-soft'
+        className={`bubble-in max-w-[85%] origin-bottom-right rounded-[22px] rounded-br-lg px-4.5 py-3 text-[16px] text-clay-ink shadow-bubble sm:max-w-[72%] ${
+          failed ? 'bg-white ring-1 ring-stamp/40' : 'bg-clay-bubble-sky'
         }`}
       >
         <MessageText content={message.content} />
@@ -63,7 +63,7 @@ function Question({ message, text, first, onRetry }: { message: ChatMessage; tex
           </span>
         </button>
       ) : (
-        <p className="mt-1 px-1 text-xs text-muted">
+        <p className="mt-1.5 px-2 text-xs text-clay-muted">
           {sending ? (
             <span dir="auto" className={urduClass(text.sending)}>{text.sending}</span>
           ) : (
@@ -76,16 +76,20 @@ function Question({ message, text, first, onRetry }: { message: ChatMessage; tex
 }
 
 /**
- * The clinic's answer: full width, no bubble. An ink rule marks an answer backed by the
- * clinic's documents; a grey one marks a reply without sources ("not in the documents").
+ * The clinic's answer: a butter-cream clay bubble on the left, with its sources as chips inside.
+ * A reply without sources ("not in the documents") sits on plain white instead.
  */
 function Answer({ message, text, clinicName }: { message: ChatMessage; text: ChatText; clinicName: string }) {
   const sources = message.answerStatus === 'answered' ? (message.citations ?? []) : []
   const sourced = sources.length > 0 || message.streaming
   return (
-    <article className="mt-4" aria-label={clinicName} dir={hasUrduScript(message.content) ? 'rtl' : undefined}>
-      <div className={`border-s-2 ps-4 ${sourced ? 'border-ink' : 'border-line'}`}>
-        <div className="text-[16px] text-ink-strong">
+    <article className="mt-4 flex" aria-label={clinicName} dir={hasUrduScript(message.content) ? 'rtl' : undefined}>
+      <div
+        className={`bubble-in max-w-[92%] origin-bottom-left rounded-[22px] rounded-es-lg px-4.5 py-3 shadow-bubble sm:max-w-[80%] ${
+          sourced ? 'bg-clay-butter' : 'bg-white'
+        }`}
+      >
+        <div className="text-[16px] text-clay-ink">
           <MessageText content={message.content} streaming={message.streaming} relaxed />
         </div>
         {sources.length > 0 && <CitationChips citations={sources} text={text} />}
@@ -114,29 +118,29 @@ export function MessageText({ content, streaming, relaxed }: { content: string; 
       }`}
     >
       {parts}
-      {streaming && <span className="ms-1 inline-block h-4 w-[3px] animate-pulse rounded-full bg-ink align-[-2px]" aria-hidden="true" />}
+      {streaming && <span className="ms-1 inline-block h-4 w-[3px] animate-pulse rounded-full bg-clay-deep align-[-2px]" aria-hidden="true" />}
     </span>
   )
 }
 
 const TONES: Record<Tone, { card: string; icon: string; title: string; button: string }> = {
   emergency: {
-    card: 'bg-red-50 ring-stamp/30',
+    card: 'bg-[#fde9e4] ring-stamp/25',
     icon: 'bg-stamp text-white',
     title: 'text-stamp',
     button: 'bg-stamp text-white hover:bg-red-800',
   },
   doctor: {
-    card: 'bg-amber-50 ring-caution/30',
+    card: 'bg-clay-peach/60 ring-caution/20',
     icon: 'bg-caution text-white',
-    title: 'text-caution',
-    button: 'bg-ink text-white hover:bg-ink-strong',
+    title: 'text-[#7a4600]',
+    button: 'bg-clay-ink text-white hover:bg-black',
   },
   refused: {
-    card: 'bg-white ring-line',
-    icon: 'bg-muted text-white',
-    title: 'text-ink-strong',
-    button: 'bg-ink text-white',
+    card: 'bg-white ring-clay-cream-deep',
+    icon: 'bg-clay-muted text-white',
+    title: 'text-clay-ink',
+    button: 'bg-clay-ink text-white',
   },
 }
 
@@ -158,7 +162,7 @@ function HandoffCard({
     <article
       role={tone === 'emergency' ? 'alert' : undefined}
       dir={hasUrduScript(message.content) ? 'rtl' : undefined}
-      className={`animate-fade-in mt-4 rounded-2xl p-4 ring-1 ${style.card}`}
+      className={`bubble-in mt-4 max-w-[92%] origin-bottom-left rounded-[22px] rounded-es-lg p-4.5 shadow-bubble ring-1 sm:max-w-[80%] ${style.card}`}
     >
       <header className="flex items-center gap-2.5">
         <span className={`grid size-7 shrink-0 place-items-center rounded-full ${style.icon}`} aria-hidden="true">
@@ -168,13 +172,13 @@ function HandoffCard({
           {title}
         </h2>
       </header>
-      <div className="mt-2 text-[16px] text-ink-strong">
+      <div className="mt-2 text-[16px] text-clay-ink">
         <MessageText content={message.content} relaxed />
       </div>
       {contact && tone !== 'refused' && (
         <a
           href={telHref(contact)}
-          className={`mt-3.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 text-[15px] font-bold transition-colors sm:inline-flex sm:w-auto ${style.button}`}
+          className={`mt-3.5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-[15px] font-bold shadow-clay transition-colors sm:inline-flex sm:w-auto ${style.button}`}
         >
           <PhoneIcon />
           <span dir="auto">{text.call(contact)}</span>

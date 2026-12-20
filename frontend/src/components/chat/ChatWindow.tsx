@@ -55,12 +55,12 @@ export function ChatWindow({ messages, waiting, language, clinicName, handoffCon
     <div
       ref={scroller}
       onScroll={onScroll}
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-paper"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       role="log"
       aria-live="polite"
       aria-relevant="additions"
     >
-      <div ref={content} className="mx-auto flex max-w-3xl flex-col px-4 pt-2 pb-6 sm:px-6">
+      <div ref={content} className="flex flex-col px-4 pt-4 pb-4 sm:px-7">
         {children}
         {messages.map((message, i) => {
           const lang = isLanguage(message.language) ? message.language : language

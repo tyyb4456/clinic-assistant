@@ -24,14 +24,14 @@ export function TypingBubble({ text, clinicName }: { text: ChatText; clinicName:
   const line = stage === 1 ? text.thinking : stage === 2 ? text.stillThinking : null
 
   return (
-    <div className="mt-4 border-s-2 border-ink/30 ps-4" role="status" aria-live="polite" aria-label={`${clinicName}: ${text.working}`}>
-      <span className="flex h-7 items-center gap-1.5" aria-hidden="true">
+    <div className="mt-4 flex flex-col items-start" role="status" aria-live="polite" aria-label={`${clinicName}: ${text.working}`}>
+      <span className="bubble-in flex h-11 origin-bottom-left items-center gap-1.5 rounded-[22px] rounded-es-lg bg-clay-butter px-5 shadow-bubble" aria-hidden="true">
         {[0, 1, 2].map((i) => (
-          <span key={i} className="typing-dot size-2 rounded-full bg-ink" style={{ animationDelay: `${i * 180}ms` }} />
+          <span key={i} className="typing-bounce size-2 rounded-full bg-clay-deep" style={{ animationDelay: `${i * 140}ms` }} />
         ))}
       </span>
       {line && (
-        <p dir="auto" key={stage} className={`animate-fade-in text-[13px] text-muted ${hasUrduScript(line) ? 'font-urdu leading-loose' : ''}`}>
+        <p dir="auto" key={stage} className={`animate-fade-in mt-1.5 px-2 text-[13px] text-clay-muted ${hasUrduScript(line) ? 'font-urdu leading-loose' : ''}`}>
           {line}
         </p>
       )}

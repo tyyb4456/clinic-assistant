@@ -1,9 +1,7 @@
 import { type ChatText, hasUrduScript, telHref } from './chatText'
 
-function initials(name: string): string {
-  const words = name.split(/\s+/).filter((w) => /\p{L}/u.test(w))
-  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? '?').slice(0, 2)).toUpperCase()
-}
+/** The assistant's face: the same mascot as the landing page. */
+const ASSISTANT_AVATAR = { src: '/avatar.webp', width: 192, height: 192 }
 
 interface Props {
   name: string
@@ -12,31 +10,30 @@ interface Props {
   text: ChatText
 }
 
-/** Clinic name and monogram, what the assistant is doing, and a way to call the clinic. */
+/** Mascot avatar, clinic name, what the assistant is doing, and a way to call the clinic. */
 export function ChatHeader({ name, busy, contact, text }: Props) {
   const status = busy ? text.working : text.subtitle
   return (
-    <header className="z-10 shrink-0 border-b border-line bg-white pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2.5 sm:px-6">
-        <div
-          className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink text-[15px] font-bold tracking-wide text-white"
-          aria-hidden="true"
-        >
-          {initials(name)}
-        </div>
+    <header className="z-10 shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-7 md:pt-6">
+      <div className="flex items-center gap-3.5 border-b border-clay-cream-deep pb-3.5 md:gap-4 md:pb-5">
+        <img
+          {...ASSISTANT_AVATAR}
+          alt=""
+          className="size-12 shrink-0 rounded-full bg-clay-mint ring-4 ring-white shadow-clay md:size-16"
+        />
         <div className="min-w-0 flex-1">
-          <h1 dir="auto" className="truncate text-[17px] leading-tight font-bold text-ink-strong">
+          <h1 dir="auto" className="truncate text-lg leading-tight font-extrabold tracking-[-0.01em] text-clay-ink md:text-[22px]">
             {name}
           </h1>
           <p
             dir="auto"
             aria-live="polite"
-            className={`flex items-center gap-1.5 truncate text-[13px] text-muted ${
+            className={`mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-clay-muted md:text-sm ${
               hasUrduScript(status) ? 'font-urdu leading-loose' : 'leading-tight'
             }`}
           >
             <span
-              className={`size-1.5 shrink-0 rounded-full ${busy ? 'animate-pulse bg-ink' : 'bg-emerald-600'}`}
+              className={`size-2 shrink-0 rounded-full ${busy ? 'animate-pulse bg-[#e0a458]' : 'bg-clay-mint-strong'}`}
               aria-hidden="true"
             />
             {status}
@@ -46,9 +43,9 @@ export function ChatHeader({ name, busy, contact, text }: Props) {
           <a
             href={telHref(contact)}
             aria-label={text.call(contact)}
-            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line px-3.5 text-sm font-bold text-ink transition-colors hover:bg-ink-soft"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-clay-ink shadow-clay transition-shadow duration-200 hover:shadow-clay-lg active:shadow-none md:hidden"
           >
-            <PhoneIcon />
+            <PhoneIcon className="size-4 text-clay-deep" />
             <span className={`max-sm:sr-only ${hasUrduScript(text.callShort) ? 'font-urdu' : ''}`}>{text.callShort}</span>
           </a>
         )}

@@ -1,43 +1,21 @@
-import type { ReactNode } from 'react'
 import type { Language } from '../../api/patient'
 import { CHAT_TEXT, LANGUAGES, hasUrduScript } from './chatText'
 
-interface Props {
+/** The empty chat: the language choice, then the assistant's greeting as its first bubble. */
+export function Welcome({
+  language,
+  clinicName,
+  onLanguage,
+}: {
   language: Language
   clinicName: string
   onLanguage: (language: Language) => void
-  onPick: (message: string) => void
-  disabled: boolean
-}
-
-/** Same order as each language's quickReplies: timings, fees, test preparation, booking. */
-const TOPIC_ICONS: ReactNode[] = [
-  <>
-    <circle cx="12" cy="12" r="8.5" />
-    <path d="M12 7.5V12l3 2" />
-  </>,
-  <>
-    <rect x="3.5" y="6.5" width="17" height="11" rx="2" />
-    <circle cx="12" cy="12" r="2.5" />
-    <path d="M6.5 9.5v5M17.5 9.5v5" />
-  </>,
-  <>
-    <path d="M9 3.5h6M10 3.5v6.2L5.3 17.8A1.8 1.8 0 0 0 6.9 20.5h10.2a1.8 1.8 0 0 0 1.6-2.7L14 9.7V3.5" />
-    <path d="M7.6 14.5h8.8" />
-  </>,
-  <>
-    <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
-    <path d="M3.5 10h17M8 3v4M16 3v4M9.5 15l2 2 3.5-3.5" />
-  </>,
-]
-
-/** The empty chat: a greeting, the language choice and four common questions. */
-export function QuickReplies({ language, clinicName, onLanguage, onPick, disabled }: Props) {
+}) {
   const text = CHAT_TEXT[language]
   const urdu = language === 'ur'
   return (
-    <section dir={urdu ? 'rtl' : 'ltr'} className="animate-fade-in pt-6 pb-4 sm:pt-12" aria-labelledby="welcome-heading">
-      <div role="radiogroup" aria-label="Language" className="inline-flex gap-1 rounded-full bg-white p-1 ring-1 ring-line">
+    <section dir={urdu ? 'rtl' : 'ltr'} className="pt-3 pb-2" aria-labelledby="welcome-heading">
+      <div role="radiogroup" aria-label="Language" className="inline-flex gap-1 rounded-full bg-white p-1 shadow-clay-inset ring-1 ring-clay-cream-deep">
         {LANGUAGES.map((lang) => (
           <button
             key={lang}
@@ -45,8 +23,8 @@ export function QuickReplies({ language, clinicName, onLanguage, onPick, disable
             role="radio"
             aria-checked={lang === language}
             onClick={() => onLanguage(lang)}
-            className={`min-h-8 rounded-full px-3.5 text-[13px] font-bold transition-colors ${
-              lang === language ? 'bg-ink text-white' : 'text-muted hover:text-ink-strong'
+            className={`min-h-9 rounded-full px-4 text-[13px] font-bold transition-[background-color,color,box-shadow] duration-150 ${
+              lang === language ? 'bg-clay-mint text-clay-deep shadow-clay' : 'text-clay-muted hover:text-clay-ink'
             } ${hasUrduScript(CHAT_TEXT[lang].label) ? 'font-urdu' : ''}`}
           >
             {CHAT_TEXT[lang].label}
@@ -54,44 +32,57 @@ export function QuickReplies({ language, clinicName, onLanguage, onPick, disable
         ))}
       </div>
 
-      <h2
-        id="welcome-heading"
-        className={`mt-6 font-bold text-ink-strong ${
-          urdu ? 'font-urdu text-[28px] leading-[1.9] sm:text-4xl' : 'text-[34px] leading-[1.08] tracking-[-0.02em] sm:text-5xl'
-        }`}
-      >
-        {text.heading}
-      </h2>
-      <p className={`mt-3 max-w-[52ch] text-[15px] text-muted ${urdu ? 'font-urdu leading-[2.1]' : 'leading-relaxed'}`}>
-        {text.intro(clinicName)}
-      </p>
+      <div className="bubble-in mt-5 max-w-[92%] origin-bottom-left rounded-[22px] rounded-es-lg bg-clay-butter px-4.5 py-3.5 shadow-bubble sm:max-w-[80%]">
+        <h2
+          id="welcome-heading"
+          className={`font-extrabold text-clay-ink ${urdu ? 'font-urdu text-xl leading-[2]' : 'text-lg leading-snug tracking-[-0.01em]'}`}
+        >
+          {text.heading}
+        </h2>
+        <p className={`mt-1 text-[15px] text-clay-ink/85 ${urdu ? 'font-urdu leading-[2.1]' : 'leading-relaxed'}`}>
+          {text.intro(clinicName)}
+        </p>
+      </div>
+    </section>
+  )
+}
 
-      <ul className="mt-6 grid gap-2 sm:grid-cols-2">
+/** Peach, mint, sky, butter: the same tints as the landing page, one per topic. */
+const PILL_TINTS = [
+  'bg-clay-peach text-[#6e2f14]',
+  'bg-clay-mint text-clay-deep',
+  'bg-clay-bubble-sky text-[#234a73]',
+  'bg-clay-butter text-[#6b4a12]',
+]
+
+/** Common questions as clay pills above the message box. One tap sends the full question. */
+export function QuickReplyPills({ language, onPick, disabled }: { language: Language; onPick: (message: string) => void; disabled: boolean }) {
+  const text = CHAT_TEXT[language]
+  const urdu = language === 'ur'
+  return (
+    <div className="shrink-0 px-3 pt-2 sm:px-7">
+      {/* One row that scrolls sideways on narrow screens, so it never eats into the thread */}
+      <ul
+        dir={urdu ? 'rtl' : 'ltr'}
+        aria-label="Common questions"
+        className="-mx-1 flex gap-2 overflow-x-auto px-1 pt-1 pb-2 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible"
+      >
         {text.quickReplies.map((reply, i) => (
-          <li key={reply.label}>
+          <li key={reply.label} className="shrink-0">
             <button
               type="button"
               disabled={disabled}
               onClick={() => onPick(reply.message)}
-              className="group flex min-h-16 w-full items-center gap-3 rounded-2xl bg-white p-3 text-start ring-1 ring-line transition-[box-shadow,background-color] hover:ring-ink/40 active:bg-ink-soft disabled:opacity-50"
+              title={reply.message}
+              className={`min-h-10 rounded-full px-4 text-sm font-bold whitespace-nowrap shadow-bubble transition-[transform,box-shadow,opacity] duration-150 ease-out active:scale-[0.97] disabled:opacity-50 ${
+                PILL_TINTS[i % PILL_TINTS.length]
+              } ${urdu ? 'font-urdu leading-loose' : ''}`}
             >
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-ink-soft text-ink" aria-hidden="true">
-                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-                  {TOPIC_ICONS[i]}
-                </svg>
-              </span>
-              <span className="min-w-0">
-                <span className={`block text-[15px] font-bold text-ink-strong ${urdu ? 'font-urdu leading-loose' : 'leading-snug'}`}>
-                  {reply.label}
-                </span>
-                <span className={`block truncate text-[13px] text-muted ${urdu ? 'font-urdu leading-loose' : 'leading-snug'}`}>
-                  {reply.message}
-                </span>
-              </span>
+              {reply.label}
             </button>
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   )
 }

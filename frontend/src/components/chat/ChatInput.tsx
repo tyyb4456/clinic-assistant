@@ -11,7 +11,7 @@ interface Props {
   onSend: (text: string) => boolean
 }
 
-/** A message box that grows with the text, the send button inside it, and the advice note under it. */
+/** A round clay message box that grows with the text, a mint send button beside it, and the advice note under it. */
 export function ChatInput({ placeholder, disclaimer, disabled, onSend }: Props) {
   const [value, setValue] = useState('')
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -44,8 +44,9 @@ export function ChatInput({ placeholder, disclaimer, disabled, onSend }: Props) 
   }, [value, urdu])
 
   return (
-    <form onSubmit={submit} className="shrink-0 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-      <div className="relative flex items-end gap-2 rounded-[22px] bg-white p-1.5 ps-4 ring-1 ring-line shadow-[0_6px_24px_-12px_rgba(22,34,79,0.25)] transition-shadow focus-within:ring-2 focus-within:ring-ink">
+    <form onSubmit={submit} className="shrink-0 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 md:pb-5">
+      <div className="relative flex items-end gap-2.5 sm:gap-3">
+      <div className="flex min-h-13 flex-1 items-center rounded-[26px] bg-white px-5 shadow-clay-inset ring-1 ring-clay-cream-deep transition-shadow duration-150 focus-within:ring-2 focus-within:ring-clay-deep">
         <label htmlFor="chat-input" className="sr-only">
           Message
         </label>
@@ -61,29 +62,31 @@ export function ChatInput({ placeholder, disclaimer, disabled, onSend }: Props) 
           autoComplete="off"
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={onKeyDown}
-          className={`block min-h-10 w-full flex-1 resize-none self-center bg-transparent py-2 text-base text-ink-strong outline-none placeholder:text-muted/80 focus-visible:outline-none ${
+          className={`block min-h-10 w-full flex-1 resize-none self-center bg-transparent py-2.5 text-base text-clay-ink outline-none placeholder:text-clay-muted/80 focus-visible:outline-none ${
             urdu ? 'font-urdu leading-[2]' : 'leading-6'
           }`}
         />
+      </div>
         {length > MAX_LENGTH - 100 && (
           <span
-            className={`absolute -top-6 end-3 text-xs ${length > MAX_LENGTH ? 'font-bold text-stamp' : 'text-muted'}`}
+            className={`absolute -top-6 end-16 text-xs ${length > MAX_LENGTH ? 'font-bold text-stamp' : 'text-clay-muted'}`}
           >
             {length}/{MAX_LENGTH}
           </span>
         )}
+        {/* Paper plane in a mint clay button; dips on press. Grey and flat until there is something to send */}
         <button
           type="submit"
           disabled={!canSend}
           aria-label="Send"
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-white transition-[background-color,transform] duration-150 hover:bg-ink-strong active:scale-95 disabled:bg-line disabled:text-muted"
+          className="grid size-13 shrink-0 place-items-center rounded-full bg-[linear-gradient(180deg,#c4ead8_0%,#93d3b8_100%)] text-[#123f33] shadow-clay-mint transition-[transform,box-shadow] duration-150 ease-out active:scale-95 disabled:bg-none disabled:bg-clay-cream-deep disabled:text-clay-muted/70 disabled:shadow-none"
         >
-          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+          <svg viewBox="0 0 24 24" className="size-6 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />
           </svg>
         </button>
       </div>
-      <p dir="auto" className={`mt-2 px-2 text-center text-xs text-muted ${hasUrduScript(disclaimer) ? 'font-urdu leading-loose' : ''}`}>
+      <p dir="auto" className={`mt-2.5 px-2 text-center text-xs text-clay-muted ${hasUrduScript(disclaimer) ? 'font-urdu leading-loose' : ''}`}>
         {disclaimer}
       </p>
     </form>

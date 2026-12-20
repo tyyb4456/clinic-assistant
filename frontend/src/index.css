@@ -53,6 +53,14 @@
 
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 
+  /* Patient chat: clay bubbles. Butter = the assistant, sky = the patient */
+  --color-clay-butter: #fbf2dc;
+  --color-clay-bubble-sky: #cfe2f5;
+  --shadow-bubble:
+    inset 0 2px 1px rgb(255 255 255 / 0.75), inset 0 -3px 6px rgb(23 51 47 / 0.05),
+    0 8px 18px -10px rgb(23 51 47 / 0.28);
+  --shadow-clay-inset: inset 0 2px 6px rgb(23 51 47 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.9);
+
   --animate-fade-in: fade-in 220ms cubic-bezier(0.2, 0, 0, 1);
   @keyframes fade-in {
     from { opacity: 0; transform: translateY(4px); }
@@ -90,12 +98,30 @@ html {
 
 /* ---------- Landing page ---------- */
 
+/* Chat: a new bubble settles in from slightly below and smaller, from its own side */
+.bubble-in {
+  animation: bubble-in 260ms var(--ease-out-strong) both;
+}
+
+@keyframes bubble-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble-in { animation-name: fade-in-only; }
+}
+
+@keyframes fade-in-only {
+  from { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   /* Smooth anchor scrolling only where the landing page is mounted, never in the chat or admin */
   html:has(#landing) { scroll-behavior: smooth; }
 }
 
-#landing :focus-visible {
+#landing :focus-visible,
+.clay-scope :focus-visible {
   outline-color: var(--color-clay-deep);
   outline-offset: 3px;
 }

@@ -3,8 +3,9 @@ import { Link, useParams } from 'react-router'
 import type { Language } from '../api/patient'
 import { ChatHeader } from '../components/chat/ChatHeader'
 import { ChatInput } from '../components/chat/ChatInput'
+import { ChatRail } from '../components/chat/ChatRail'
 import { ChatWindow } from '../components/chat/ChatWindow'
-import { QuickReplies } from '../components/chat/QuickReplies'
+import { QuickReplyPills, Welcome } from '../components/chat/QuickReplies'
 import { CHAT_TEXT, isLanguage } from '../components/chat/chatText'
 import { useChat } from '../hooks/useChat'
 
@@ -13,6 +14,14 @@ export function ChatPage() {
   const { slug = '' } = useParams()
   return <ClinicChat key={slug} slug={slug} />
 }
+
+/**
+ * The landing page's clay look: a soft mint/sky wash behind everything. On phones the chat fills
+ * the screen; from md it is a floating clay card with the side rail next to it.
+ */
+const BACKDROP =
+  'clay-scope h-dvh bg-clay-canvas bg-[radial-gradient(55%_50%_at_85%_10%,rgb(205_234_220/0.6),transparent_70%),radial-gradient(45%_45%_at_5%_95%,rgb(214_230_246/0.6),transparent_70%)] md:p-6 lg:p-8'
+const CARD = 'flex min-w-0 flex-1 flex-col overflow-hidden bg-clay-cream md:rounded-[36px] md:shadow-clay-xl'
 
 function ClinicChat({ slug }: { slug: string }) {
   const { clinic, loadState, messages, busy, waiting, send, retry, reload } = useChat(slug)
@@ -29,7 +38,11 @@ function ClinicChat({ slug }: { slug: string }) {
         title="Can't connect"
         body="The clinic's chat can't be reached right now. Check your internet connection."
         action={
-          <button type="button" onClick={reload} className="min-h-11 rounded-full bg-ink px-6 text-sm font-bold text-white hover:bg-ink-strong">
+          <button
+            type="button"
+            onClick={reload}
+            className="min-h-12 rounded-full bg-[linear-gradient(180deg,#c4ead8_0%,#93d3b8_100%)] px-6 text-sm font-bold text-[#123f33] shadow-clay-mint active:scale-[0.97]"
+          >
             Try again
           </button>
         }
@@ -47,22 +60,24 @@ function ClinicChat({ slug }: { slug: string }) {
   const text = CHAT_TEXT[language]
 
   return (
-    <div className="flex h-dvh flex-col bg-paper">
-      <ChatHeader name={clinic.name} busy={busy} contact={clinic.handoff_contact} text={text} />
-      <ChatWindow
-        messages={messages}
-        waiting={waiting}
-        language={language}
-        clinicName={clinic.name}
-        handoffContact={clinic.handoff_contact}
-        onRetry={retry}
-      >
-        {messages.length === 0 && (
-          <QuickReplies language={language} clinicName={clinic.name} onLanguage={setPicked} onPick={send} disabled={busy} />
-        )}
-      </ChatWindow>
-      <div className="mx-auto w-full max-w-3xl">
-        <ChatInput placeholder={text.placeholder} disclaimer={text.disclaimer} disabled={busy} onSend={send} />
+    <div className={BACKDROP}>
+      <div className="mx-auto flex h-full max-w-5xl gap-5 lg:gap-6">
+        <ChatRail contact={clinic.handoff_contact} text={text} />
+        <main className={CARD}>
+          <ChatHeader name={clinic.name} busy={busy} contact={clinic.handoff_contact} text={text} />
+          <ChatWindow
+            messages={messages}
+            waiting={waiting}
+            language={language}
+            clinicName={clinic.name}
+            handoffContact={clinic.handoff_contact}
+            onRetry={retry}
+          >
+            {messages.length === 0 && <Welcome language={language} clinicName={clinic.name} onLanguage={setPicked} />}
+          </ChatWindow>
+          <QuickReplyPills language={language} onPick={send} disabled={busy} />
+          <ChatInput placeholder={text.placeholder} disclaimer={text.disclaimer} disabled={busy} onSend={send} />
+        </main>
       </div>
     </div>
   )
@@ -70,19 +85,21 @@ function ClinicChat({ slug }: { slug: string }) {
 
 function ChatSkeleton() {
   return (
-    <div className="flex h-dvh flex-col bg-paper" aria-busy="true">
-      <div className="border-b border-line bg-white pt-[env(safe-area-inset-top)]">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2.5 sm:px-6">
-          <div className="size-10 animate-pulse rounded-xl bg-ink-soft" />
-          <div className="flex flex-col gap-1.5">
-            <div className="h-4 w-40 animate-pulse rounded bg-ink-soft" />
-            <div className="h-3 w-28 animate-pulse rounded bg-ink-soft/70" />
+    <div className={BACKDROP} aria-busy="true">
+      <div className="mx-auto flex h-full max-w-5xl gap-5 lg:gap-6">
+        <div className="hidden w-[88px] shrink-0 rounded-[32px] bg-clay-cream shadow-clay-lg md:block" />
+        <div className={CARD}>
+          <div className="flex items-center gap-4 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-4 sm:px-7 md:pt-6">
+            <div className="size-12 animate-pulse rounded-full bg-clay-mint md:size-16" />
+            <div className="flex flex-col gap-2">
+              <div className="h-4 w-44 animate-pulse rounded-full bg-clay-cream-deep" />
+              <div className="h-3 w-32 animate-pulse rounded-full bg-clay-cream-deep/70" />
+            </div>
+          </div>
+          <div className="flex flex-col gap-4 px-4 pt-6 sm:px-7">
+            <div className="h-20 w-full max-w-md animate-pulse rounded-[22px] bg-clay-butter" />
           </div>
         </div>
-      </div>
-      <div className="mx-auto w-full max-w-3xl flex-1 px-4 pt-8 sm:px-6 sm:pt-14">
-        <div className="h-9 w-64 animate-pulse rounded-lg bg-ink-soft" />
-        <div className="mt-4 h-4 w-full max-w-md animate-pulse rounded bg-ink-soft/70" />
       </div>
     </div>
   )
@@ -90,13 +107,13 @@ function ChatSkeleton() {
 
 function ChatProblem({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
-    <main className="flex min-h-dvh items-center bg-paper p-6">
-      <div className="mx-auto w-full max-w-sm">
-        <h1 className="text-3xl leading-tight font-bold tracking-[-0.01em] text-ink-strong">{title}</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-muted">{body}</p>
+    <main className="flex min-h-dvh items-center bg-clay-canvas p-6">
+      <div className="mx-auto w-full max-w-sm rounded-[32px] bg-clay-cream p-8 shadow-clay-xl">
+        <h1 className="text-3xl leading-tight font-extrabold tracking-[-0.02em] text-clay-ink">{title}</h1>
+        <p className="mt-3 text-[15px] leading-relaxed text-clay-muted">{body}</p>
         <div className="mt-6 flex items-center gap-5">
           {action}
-          <Link to="/" className="text-sm font-bold text-ink underline underline-offset-4">
+          <Link to="/" className="text-sm font-bold text-clay-deep underline underline-offset-4">
             Home
           </Link>
         </div>
