@@ -20,7 +20,7 @@ export function ChatPage() {
  * the screen; from md it is a floating clay card with the side rail next to it.
  */
 const BACKDROP =
-  'clay-scope h-dvh bg-clay-canvas bg-[radial-gradient(55%_50%_at_85%_10%,rgb(205_234_220/0.6),transparent_70%),radial-gradient(45%_45%_at_5%_95%,rgb(214_230_246/0.6),transparent_70%)] md:p-6 lg:p-8'
+  'clay-scope h-dvh bg-clay-canvas bg-[radial-gradient(55%_50%_at_85%_10%,var(--color-clay-glow-mint),transparent_70%),radial-gradient(45%_45%_at_5%_95%,var(--color-clay-glow-sky),transparent_70%)] md:p-6 lg:p-8'
 const CARD = 'flex min-w-0 flex-1 flex-col overflow-hidden bg-clay-cream md:rounded-[36px] md:shadow-clay-xl'
 
 function ClinicChat({ slug }: { slug: string }) {
