@@ -28,7 +28,7 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative overflow-hidden bg-clay-canvas bg-[radial-gradient(60%_55%_at_85%_35%,rgb(205_234_220/0.7),transparent_70%),radial-gradient(45%_45%_at_10%_90%,rgb(214_230_246/0.65),transparent_70%)]"
+      className="relative overflow-hidden bg-clay-canvas bg-[radial-gradient(60%_55%_at_85%_35%,var(--color-clay-glow-mint),transparent_70%),radial-gradient(45%_45%_at_10%_90%,var(--color-clay-glow-sky),transparent_70%)]"
     >
       {/* pt clears the floating navbar */}
       <div className="mx-auto grid min-h-dvh max-w-7xl items-center gap-8 px-5 pt-28 pb-14 sm:px-8 lg:grid-cols-[45fr_55fr] lg:gap-6 lg:pt-24 lg:pb-16">

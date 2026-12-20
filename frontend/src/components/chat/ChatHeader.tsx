@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../../theme/ThemeToggle'
 import { type ChatText, hasUrduScript, telHref } from './chatText'
 
 /** The assistant's face: the same mascot as the landing page. */
@@ -19,7 +20,7 @@ export function ChatHeader({ name, busy, contact, text }: Props) {
         <img
           {...ASSISTANT_AVATAR}
           alt=""
-          className="size-12 shrink-0 rounded-full bg-clay-mint ring-4 ring-white shadow-clay md:size-16"
+          className="size-12 shrink-0 rounded-full bg-clay-mint ring-4 ring-clay-surface shadow-clay md:size-16"
         />
         <div className="min-w-0 flex-1">
           <h1 dir="auto" className="truncate text-lg leading-tight font-extrabold tracking-[-0.01em] text-clay-ink md:text-[22px]">
@@ -43,12 +44,13 @@ export function ChatHeader({ name, busy, contact, text }: Props) {
           <a
             href={telHref(contact)}
             aria-label={text.call(contact)}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-sm font-bold text-clay-ink shadow-clay transition-shadow duration-200 hover:shadow-clay-lg active:shadow-none md:hidden"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-clay-surface px-4 text-sm font-bold text-clay-ink shadow-clay transition-shadow duration-200 hover:shadow-clay-lg active:shadow-none md:hidden"
           >
             <PhoneIcon className="size-4 text-clay-deep" />
             <span className={`max-sm:sr-only ${hasUrduScript(text.callShort) ? 'font-urdu' : ''}`}>{text.callShort}</span>
           </a>
         )}
+        <ThemeToggle className="md:hidden" />
       </div>
     </header>
   )

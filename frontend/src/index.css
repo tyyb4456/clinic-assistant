@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark: utilities follow the theme toggle (data-theme on <html>), not only the OS setting */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 @theme {
   /* Blue ballpoint ink on clinic paper: the colors of a clinic's handwritten slip */
   --color-paper: #f7f8fb;
@@ -23,43 +26,61 @@
   /* Urdu script only (the font file covers Arabic-script letters); Latin falls back */
   --font-urdu: "Noto Nastaliq Urdu", "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* Landing page: soft clay, taken from the colours of the illustrations */
+  /* Clay (landing page and patient chat). Light values here; dark ones in [data-theme='dark'] below */
   --color-clay-canvas: #f7f5ef;
+  --color-clay-canvas-alt: #fbf8f2;
   --color-clay-cream: #fffaf1;
   --color-clay-cream-deep: #f1e8d6;
+  --color-clay-surface: #ffffff; /* raised fields, chips, plain bubbles */
   --color-clay-mint: #cdeadc;
   --color-clay-mint-strong: #96d4b9;
   --color-clay-sky: #d6e6f6;
   --color-clay-peach: #f9d8c6;
+  --color-clay-butter: #fbf2dc; /* the assistant's bubble */
+  --color-clay-bubble-sky: #cfe2f5; /* the patient's bubble */
   --color-clay-ink: #17332f;
   --color-clay-muted: #4a5f5b;
   --color-clay-deep: #1f6b55;
-  /* Feature icons were cut from a sheet on this colour; cards share it so the art sits right */
-  --color-clay-sheet: #f5f4f0;
+  /* Text on a tinted surface */
+  --color-clay-on-sky: #234a73;
+  --color-clay-on-peach: #6e2f14;
+  --color-clay-on-butter: #6b4a12;
+  --color-clay-caution-text: #7a4600;
+  --color-clay-danger: #a23a17;
+  --color-clay-emergency-bg: #fde9e4;
+  --color-clay-emergency-text: #b42318;
+  /* Section washes */
+  --color-clay-safe-from: #eef7f1;
+  --color-clay-safe-to: #e3f2ea;
+  --color-clay-cta-from: #c9ead9;
+  --color-clay-cta-to: #d5e7f3;
+  --color-clay-cta-text: #2f4744;
+  --color-clay-glow-mint: rgb(205 234 220 / 0.7);
+  --color-clay-glow-sky: rgb(214 230 246 / 0.65);
 
-  /* Clay = light from above (inner top highlight), a soft inner bottom, then a wide, low outer shadow */
+  /*
+   * Clay = light from above (inner top highlight), a soft inner bottom, then a wide, low outer
+   * shadow. Tailwind writes shadow values into each utility, so their colours go through the
+   * --clay-* variables (defined below) to follow the theme.
+   */
   --shadow-clay:
-    inset 0 2px 1px rgb(255 255 255 / 0.85), inset 0 -4px 10px rgb(23 51 47 / 0.06),
-    0 2px 4px rgb(23 51 47 / 0.05), 0 14px 30px -12px rgb(23 51 47 / 0.2);
+    inset 0 2px 1px var(--clay-hi), inset 0 -4px 10px var(--clay-lo),
+    0 2px 4px var(--clay-near), 0 14px 30px -12px var(--clay-drop);
   --shadow-clay-lg:
-    inset 0 2px 1px rgb(255 255 255 / 0.9), inset 0 -6px 14px rgb(23 51 47 / 0.06),
-    0 4px 8px rgb(23 51 47 / 0.05), 0 30px 60px -24px rgb(23 51 47 / 0.28);
+    inset 0 2px 1px var(--clay-hi), inset 0 -6px 14px var(--clay-lo),
+    0 4px 8px var(--clay-near), 0 30px 60px -24px var(--clay-drop-lg);
   --shadow-clay-xl:
-    inset 0 2px 1px rgb(255 255 255 / 0.9), inset 0 -6px 14px rgb(23 51 47 / 0.06),
-    0 6px 12px rgb(23 51 47 / 0.06), 0 40px 70px -24px rgb(23 51 47 / 0.32);
+    inset 0 2px 1px var(--clay-hi), inset 0 -6px 14px var(--clay-lo),
+    0 6px 12px var(--clay-near), 0 40px 70px -24px var(--clay-drop-xl);
   --shadow-clay-mint:
     inset 0 2px 1px rgb(255 255 255 / 0.7), inset 0 -4px 8px rgb(18 63 51 / 0.12),
-    0 2px 4px rgb(18 63 51 / 0.08), 0 12px 24px -10px rgb(31 107 85 / 0.5);
+    0 2px 4px rgb(18 63 51 / 0.08), 0 12px 24px -10px var(--clay-mint-glow);
+  --shadow-bubble:
+    inset 0 2px 1px var(--clay-hi-soft), inset 0 -3px 6px var(--clay-lo),
+    0 8px 18px -10px var(--clay-drop-lg);
+  --shadow-clay-inset: inset 0 2px 6px var(--clay-inset), inset 0 -1px 0 var(--clay-hi);
 
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
-
-  /* Patient chat: clay bubbles. Butter = the assistant, sky = the patient */
-  --color-clay-butter: #fbf2dc;
-  --color-clay-bubble-sky: #cfe2f5;
-  --shadow-bubble:
-    inset 0 2px 1px rgb(255 255 255 / 0.75), inset 0 -3px 6px rgb(23 51 47 / 0.05),
-    0 8px 18px -10px rgb(23 51 47 / 0.28);
-  --shadow-clay-inset: inset 0 2px 6px rgb(23 51 47 / 0.1), inset 0 -1px 0 rgb(255 255 255 / 0.9);
 
   --animate-fade-in: fade-in 220ms cubic-bezier(0.2, 0, 0, 1);
   @keyframes fade-in {
@@ -67,6 +88,69 @@
     to { opacity: 1; transform: none; }
   }
 }
+
+:root {
+  --clay-hi: rgb(255 255 255 / 0.88);
+  --clay-hi-soft: rgb(255 255 255 / 0.75);
+  --clay-lo: rgb(23 51 47 / 0.06);
+  --clay-near: rgb(23 51 47 / 0.05);
+  --clay-drop: rgb(23 51 47 / 0.2);
+  --clay-drop-lg: rgb(23 51 47 / 0.28);
+  --clay-drop-xl: rgb(23 51 47 / 0.32);
+  --clay-inset: rgb(23 51 47 / 0.1);
+  --clay-mint-glow: rgb(31 107 85 / 0.5);
+}
+
+/*
+ * Clay at night: deep green-slate instead of cream, the same pastel accents dimmed so they glow
+ * rather than shout. Only the clay pages (landing, patient chat) use these tokens; admin stays light.
+ */
+:root[data-theme='dark'] {
+  --color-clay-canvas: #0f1f1b;
+  --color-clay-canvas-alt: #122520;
+  --color-clay-cream: #172d28;
+  --color-clay-cream-deep: #2a4640;
+  --color-clay-surface: #1f3832;
+  --color-clay-mint: #24503f;
+  --color-clay-mint-strong: #5fbf9a;
+  --color-clay-sky: #223f5a;
+  --color-clay-peach: #553226;
+  --color-clay-butter: #343022;
+  --color-clay-bubble-sky: #24425e;
+  --color-clay-ink: #e6f0ec;
+  --color-clay-muted: #a3b8b2;
+  --color-clay-deep: #7dd3af;
+  --color-clay-on-sky: #c3dcf5;
+  --color-clay-on-peach: #f6c9b3;
+  --color-clay-on-butter: #f0d9a2;
+  --color-clay-caution-text: #f5c98a;
+  --color-clay-danger: #ff9e7d;
+  --color-clay-emergency-bg: #4a2420;
+  --color-clay-emergency-text: #ffb4a6;
+  --color-clay-safe-from: #10241f;
+  --color-clay-safe-to: #133029;
+  --color-clay-cta-from: #1f4a3d;
+  --color-clay-cta-to: #1f3a52;
+  --color-clay-cta-text: #cfe0da;
+  --color-clay-glow-mint: rgb(46 110 90 / 0.35);
+  --color-clay-glow-sky: rgb(40 80 120 / 0.3);
+
+  --clay-hi: rgb(255 255 255 / 0.07);
+  --clay-hi-soft: rgb(255 255 255 / 0.05);
+  --clay-lo: rgb(0 0 0 / 0.22);
+  --clay-near: rgb(0 0 0 / 0.25);
+  --clay-drop: rgb(0 0 0 / 0.5);
+  --clay-drop-lg: rgb(0 0 0 / 0.55);
+  --clay-drop-xl: rgb(0 0 0 / 0.6);
+  --clay-inset: rgb(0 0 0 / 0.35);
+  --clay-mint-glow: rgb(95 191 154 / 0.35);
+}
+
+/* Native controls and scrollbars follow the theme on the clay pages only */
+#landing, .clay-scope { color-scheme: light; }
+[data-theme='dark'] #landing, [data-theme='dark'] .clay-scope { color-scheme: dark; }
+/* No light flash past the page edge when a phone bounces the scroll */
+html[data-theme='dark']:has(#landing, .clay-scope) { background: var(--color-clay-canvas); }
 
 html {
   -webkit-tap-highlight-color: transparent;
@@ -146,6 +230,18 @@ html {
     linear-gradient(to right, transparent, #000 8%, #000 92%, transparent),
     linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
   mask-composite: intersect;
+}
+
+/*
+ * Dark theme: the illustrations keep their own light backdrop, so instead of fading it into the
+ * page they sit on it like a lit display card, slightly dimmed so they do not glare.
+ */
+[data-theme='dark'] .edge-fade {
+  -webkit-mask-image: none;
+  mask-image: none;
+  border-radius: 32px;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 30px 60px -24px rgb(0 0 0 / 0.65);
+  filter: brightness(0.93);
 }
 
 .typing-bounce {

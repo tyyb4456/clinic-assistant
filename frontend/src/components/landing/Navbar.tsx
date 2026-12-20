@@ -1,5 +1,6 @@
 import { m, useReducedMotion } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
+import { ThemeToggle } from '../../theme/ThemeToggle'
 import { ClayButton } from './ClayButton'
 import { CloseIcon, MenuIcon } from './icons'
 import { MobileMenu, type NavLink } from './MobileMenu'
@@ -130,6 +131,7 @@ export function Navbar() {
           </nav>
 
           <div className="hidden items-center gap-2 lg:flex">
+            <ThemeToggle />
             <ClayButton to={COPY.demo.to} variant="secondary" size="sm">
               {COPY.demo.label}
             </ClayButton>
@@ -138,6 +140,8 @@ export function Navbar() {
             </ClayButton>
           </div>
 
+          <div className="flex items-center gap-2 lg:hidden">
+          <ThemeToggle />
           <button
             ref={toggleRef}
             type="button"
@@ -145,10 +149,11 @@ export function Navbar() {
             aria-expanded={menuOpen}
             aria-controls={MENU_ID}
             aria-label={menuOpen ? COPY.closeMenu : COPY.openMenu}
-            className="grid size-11 place-items-center rounded-full bg-clay-cream text-clay-ink shadow-clay transition-shadow duration-200 active:shadow-none lg:hidden"
+            className="grid size-11 place-items-center rounded-full bg-clay-cream text-clay-ink shadow-clay transition-shadow duration-200 active:shadow-none"
           >
             {menuOpen ? <CloseIcon /> : <MenuIcon />}
           </button>
+          </div>
         </div>
 
         <MobileMenu

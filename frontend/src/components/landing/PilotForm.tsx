@@ -155,7 +155,7 @@ export function PilotForm() {
                       {...props}
                       value={values.doctors}
                       onChange={(event) => update('doctors', event.target.value)}
-                      className={`${INPUT} appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2317332f'%20stroke-width='2'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E")] bg-[length:20px] bg-[right_14px_center] bg-no-repeat pr-11`}
+                      className={`${INPUT} appearance-none bg-[url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%238a9e99'%20stroke-width='2'%3E%3Cpath%20d='m6%209%206%206%206-6'/%3E%3C/svg%3E")] bg-[length:20px] bg-[right_14px_center] bg-no-repeat pr-11`}
                     >
                       <option value="" disabled>
                         {COPY.doctorsPlaceholder}
@@ -192,7 +192,7 @@ export function PilotForm() {
               </div>
 
               {status === 'error' && (
-                <p role="alert" className="mt-6 rounded-2xl bg-clay-peach/70 px-4 py-3 font-bold text-[#6e2f14]">
+                <p role="alert" className="mt-6 rounded-2xl bg-clay-peach/70 px-4 py-3 font-bold text-clay-on-peach">
                   {COPY.error}
                 </p>
               )}
@@ -211,7 +211,7 @@ export function PilotForm() {
 }
 
 const INPUT =
-  'block min-h-12 w-full rounded-2xl border border-transparent bg-white px-4 text-base text-clay-ink shadow-[inset_0_2px_5px_rgb(23_51_47/0.08)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-clay-muted/70 focus-visible:border-clay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay-deep aria-[invalid=true]:border-[#b4441f]'
+  'block min-h-12 w-full rounded-2xl border border-transparent bg-clay-surface px-4 text-base text-clay-ink shadow-clay-inset outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-clay-muted/70 focus-visible:border-clay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay-deep aria-[invalid=true]:border-clay-danger'
 
 interface ControlProps {
   id: string
@@ -251,7 +251,7 @@ function FieldShell({
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="mt-1.5 text-sm font-bold text-[#a23a17]">
+        <p id={`${id}-error`} className="mt-1.5 text-sm font-bold text-clay-danger">
           {error}
         </p>
       )}

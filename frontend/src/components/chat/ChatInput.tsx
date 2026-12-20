@@ -46,7 +46,7 @@ export function ChatInput({ placeholder, disclaimer, disabled, onSend }: Props) 
   return (
     <form onSubmit={submit} className="shrink-0 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 md:pb-5">
       <div className="relative flex items-end gap-2.5 sm:gap-3">
-      <div className="flex min-h-13 flex-1 items-center rounded-[26px] bg-white px-5 shadow-clay-inset ring-1 ring-clay-cream-deep transition-shadow duration-150 focus-within:ring-2 focus-within:ring-clay-deep">
+      <div className="flex min-h-13 flex-1 items-center rounded-[26px] bg-clay-surface px-5 shadow-clay-inset ring-1 ring-clay-cream-deep transition-shadow duration-150 focus-within:ring-2 focus-within:ring-clay-deep">
         <label htmlFor="chat-input" className="sr-only">
           Message
         </label>

@@ -16,7 +16,7 @@ export function FinalCTA() {
       <m.div
         {...inView}
         variants={stagger(0.1)}
-        className="mx-auto max-w-6xl rounded-[40px] bg-[linear-gradient(135deg,#c9ead9_0%,#d5e7f3_100%)] px-6 py-16 text-center shadow-clay-xl sm:px-12 sm:py-20"
+        className="mx-auto max-w-6xl rounded-[40px] bg-[linear-gradient(135deg,var(--color-clay-cta-from)_0%,var(--color-clay-cta-to)_100%)] px-6 py-16 text-center shadow-clay-xl sm:px-12 sm:py-20"
       >
         <m.h2
           id="cta-title"
@@ -25,7 +25,7 @@ export function FinalCTA() {
         >
           {COPY.title}
         </m.h2>
-        <m.p variants={fadeUp} className="mx-auto mt-4 max-w-lg text-[17px] leading-relaxed text-[#2f4744] sm:text-lg">
+        <m.p variants={fadeUp} className="mx-auto mt-4 max-w-lg text-[17px] leading-relaxed text-clay-cta-text sm:text-lg">
           {COPY.subtitle}
         </m.p>
         <m.div variants={fadeUp} className="mx-auto mt-9 flex max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">

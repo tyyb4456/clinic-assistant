@@ -3,8 +3,8 @@ import type { Tint } from './site'
 
 const TINT_CLASS: Record<Tint, string> = {
   mint: 'bg-clay-mint text-clay-deep',
-  sky: 'bg-clay-sky text-[#2b5683]',
-  peach: 'bg-clay-peach text-[#8a4325]',
+  sky: 'bg-clay-sky text-clay-on-sky',
+  peach: 'bg-clay-peach text-clay-on-peach',
 }
 
 /** A small raised clay circle holding a line icon. Decorative: the text next to it says the same thing. */

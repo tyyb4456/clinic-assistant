@@ -26,7 +26,7 @@ export function CitationChip({ citation, text }: { citation: Citation; text: Cha
     <li
       dir="auto"
       title={citation.section_title ?? undefined}
-      className="inline-flex max-w-full items-center gap-1.5 rounded-xl bg-white/70 py-1 ps-2 pe-2.5 text-[13px] leading-5 ring-1 ring-clay-cream-deep"
+      className="inline-flex max-w-full items-center gap-1.5 rounded-xl bg-clay-surface/70 py-1 ps-2 pe-2.5 text-[13px] leading-5 ring-1 ring-clay-cream-deep"
     >
       <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-clay-muted" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round">
         <path d="M4 1.75h5.25L12.5 5v9.25H4z" />

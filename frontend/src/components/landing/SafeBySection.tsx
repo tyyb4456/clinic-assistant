@@ -38,7 +38,7 @@ export function SafeBySection() {
     <section
       id={SECTION.safety}
       aria-labelledby="safety-title"
-      className="scroll-mt-28 bg-[linear-gradient(180deg,#eef7f1_0%,#e3f2ea_100%)] py-24 sm:py-32 lg:pb-44"
+      className="scroll-mt-28 bg-[linear-gradient(180deg,var(--color-clay-safe-from)_0%,var(--color-clay-safe-to)_100%)] py-24 sm:py-32 lg:pb-44"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[42fr_58fr] lg:gap-12">
         <m.div {...inView} variants={stagger(0.1)}>
@@ -81,7 +81,7 @@ function Illustration() {
   }
   return (
     // multiply: the art's cream backdrop melts into the mint section instead of showing as a pale box
-    <div className="clay-float mix-blend-multiply" style={floatStyle(6, 0.2, -10)}>
+    <div className="clay-float mix-blend-multiply dark:mix-blend-normal" style={floatStyle(6, 0.2, -10)}>
       <img {...IMAGE} loading="lazy" decoding="async" onError={() => setMissing(true)} className="edge-fade h-auto w-full" />
     </div>
   )

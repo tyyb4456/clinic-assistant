@@ -46,7 +46,7 @@ export function HowItWorks() {
     <section
       id={SECTION.howItWorks}
       aria-labelledby="how-title"
-      className="scroll-mt-28 bg-[linear-gradient(180deg,var(--color-clay-canvas),#fbf8f2)] py-24 sm:py-32"
+      className="scroll-mt-28 bg-[linear-gradient(180deg,var(--color-clay-canvas),var(--color-clay-canvas-alt))] py-24 sm:py-32"
     >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <SectionHeading id="how-title" badge={COPY.badge} title={COPY.title} subtitle={COPY.subtitle} />

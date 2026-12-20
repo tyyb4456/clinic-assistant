@@ -34,7 +34,7 @@ export function Features() {
   const single = (MODE as string) === 'single'
 
   return (
-    <section id={SECTION.features} aria-labelledby="features-title" className="scroll-mt-28 bg-[#fbf8f2] py-24 sm:py-32">
+    <section id={SECTION.features} aria-labelledby="features-title" className="scroll-mt-28 bg-clay-canvas-alt py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <SectionHeading id="features-title" badge={COPY.badge} title={COPY.title} subtitle={COPY.subtitle} />
 

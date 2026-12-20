@@ -1,9 +1,11 @@
+import { ThemeToggle } from '../../theme/ThemeToggle'
 import { PhoneIcon } from './ChatHeader'
 import { type ChatText, telHref } from './chatText'
 
 /**
  * The clay side rail (md and up). It holds only what a patient can actually do here: the chat
- * itself (current) and calling the clinic. On phones the call button sits in the header instead.
+ * itself (current), calling the clinic, and the light/dark switch at the bottom. On phones the
+ * call button and the switch sit in the header instead.
  */
 export function ChatRail({ contact, text }: { contact: string | null; text: ChatText }) {
   return (
@@ -28,11 +30,13 @@ export function ChatRail({ contact, text }: { contact: string | null; text: Chat
           href={telHref(contact)}
           aria-label={text.call(contact)}
           title={text.call(contact)}
-          className="grid size-14 place-items-center rounded-[20px] text-clay-muted transition-[background-color,color,box-shadow] duration-200 hover:bg-white hover:text-clay-deep hover:shadow-clay"
+          className="grid size-14 place-items-center rounded-[20px] text-clay-muted transition-[background-color,color,box-shadow] duration-200 hover:bg-clay-surface hover:text-clay-deep hover:shadow-clay"
         >
           <PhoneIcon className="size-6" />
         </a>
       )}
+
+      <ThemeToggle className="mt-auto" />
     </nav>
   )
 }

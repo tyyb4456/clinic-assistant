@@ -43,7 +43,7 @@ function Question({ message, text, first, onRetry }: { message: ChatMessage; tex
     <div className={`flex flex-col items-end ${first ? 'mt-2' : 'mt-7'}`}>
       <div
         className={`bubble-in max-w-[85%] origin-bottom-right rounded-[22px] rounded-br-lg px-4.5 py-3 text-[16px] text-clay-ink shadow-bubble sm:max-w-[72%] ${
-          failed ? 'bg-white ring-1 ring-stamp/40' : 'bg-clay-bubble-sky'
+          failed ? 'bg-clay-surface ring-1 ring-stamp/40' : 'bg-clay-bubble-sky'
         }`}
       >
         <MessageText content={message.content} />
@@ -86,7 +86,7 @@ function Answer({ message, text, clinicName }: { message: ChatMessage; text: Cha
     <article className="mt-4 flex" aria-label={clinicName} dir={hasUrduScript(message.content) ? 'rtl' : undefined}>
       <div
         className={`bubble-in max-w-[92%] origin-bottom-left rounded-[22px] rounded-es-lg px-4.5 py-3 shadow-bubble sm:max-w-[80%] ${
-          sourced ? 'bg-clay-butter' : 'bg-white'
+          sourced ? 'bg-clay-butter' : 'bg-clay-surface'
         }`}
       >
         <div className="text-[16px] text-clay-ink">
@@ -125,22 +125,22 @@ export function MessageText({ content, streaming, relaxed }: { content: string; 
 
 const TONES: Record<Tone, { card: string; icon: string; title: string; button: string }> = {
   emergency: {
-    card: 'bg-[#fde9e4] ring-stamp/25',
+    card: 'bg-clay-emergency-bg ring-stamp/25',
     icon: 'bg-stamp text-white',
-    title: 'text-stamp',
+    title: 'text-clay-emergency-text',
     button: 'bg-stamp text-white hover:bg-red-800',
   },
   doctor: {
     card: 'bg-clay-peach/60 ring-caution/20',
     icon: 'bg-caution text-white',
-    title: 'text-[#7a4600]',
-    button: 'bg-clay-ink text-white hover:bg-black',
+    title: 'text-clay-caution-text',
+    button: 'bg-clay-ink text-clay-canvas hover:opacity-90',
   },
   refused: {
-    card: 'bg-white ring-clay-cream-deep',
-    icon: 'bg-clay-muted text-white',
+    card: 'bg-clay-surface ring-clay-cream-deep',
+    icon: 'bg-clay-muted text-clay-canvas',
     title: 'text-clay-ink',
-    button: 'bg-clay-ink text-white',
+    button: 'bg-clay-ink text-clay-canvas',
   },
 }
 

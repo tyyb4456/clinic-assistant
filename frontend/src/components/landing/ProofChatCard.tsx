@@ -104,7 +104,7 @@ export function ProofChatCard({ className = '' }: { className?: string }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0, transition: { duration: 0.1 } }}
-              className="flex w-fit gap-1.5 self-start rounded-2xl rounded-bl-md bg-white px-4 py-3.5 shadow-clay"
+              className="flex w-fit gap-1.5 self-start rounded-2xl rounded-bl-md bg-clay-surface px-4 py-3.5 shadow-clay"
               aria-hidden="true"
             >
               {[0, 1, 2].map((dot) => (
@@ -121,7 +121,7 @@ export function ProofChatCard({ className = '' }: { className?: string }) {
               exit={{ opacity: 0, transition: { duration: 0.12 } }}
               transition={pop}
               style={{ transformOrigin: 'bottom left' }}
-              className="max-w-[88%] self-start rounded-2xl rounded-bl-md bg-white px-4 py-2.5 text-clay-ink shadow-clay"
+              className="max-w-[88%] self-start rounded-2xl rounded-bl-md bg-clay-surface px-4 py-2.5 text-clay-ink shadow-clay"
             >
               {COPY.assistant}
             </m.p>

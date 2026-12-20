@@ -15,7 +15,7 @@ export function Welcome({
   const urdu = language === 'ur'
   return (
     <section dir={urdu ? 'rtl' : 'ltr'} className="pt-3 pb-2" aria-labelledby="welcome-heading">
-      <div role="radiogroup" aria-label="Language" className="inline-flex gap-1 rounded-full bg-white p-1 shadow-clay-inset ring-1 ring-clay-cream-deep">
+      <div role="radiogroup" aria-label="Language" className="inline-flex gap-1 rounded-full bg-clay-surface p-1 shadow-clay-inset ring-1 ring-clay-cream-deep">
         {LANGUAGES.map((lang) => (
           <button
             key={lang}
@@ -49,10 +49,10 @@ export function Welcome({
 
 /** Peach, mint, sky, butter: the same tints as the landing page, one per topic. */
 const PILL_TINTS = [
-  'bg-clay-peach text-[#6e2f14]',
+  'bg-clay-peach text-clay-on-peach',
   'bg-clay-mint text-clay-deep',
-  'bg-clay-bubble-sky text-[#234a73]',
-  'bg-clay-butter text-[#6b4a12]',
+  'bg-clay-bubble-sky text-clay-on-sky',
+  'bg-clay-butter text-clay-on-butter',
 ]
 
 /** Common questions as clay pills above the message box. One tap sends the full question. */

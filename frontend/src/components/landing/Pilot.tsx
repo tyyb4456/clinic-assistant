@@ -42,7 +42,7 @@ export function Pilot() {
     <section
       id={SECTION.pilot}
       aria-labelledby="pilot-title"
-      className="scroll-mt-28 bg-[linear-gradient(180deg,#fbf8f2_0%,var(--color-clay-canvas)_100%)] py-24 sm:py-32"
+      className="scroll-mt-28 bg-[linear-gradient(180deg,var(--color-clay-canvas-alt)_0%,var(--color-clay-canvas)_100%)] py-24 sm:py-32"
     >
       <div className="mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-10">
         <m.div {...inView} variants={stagger(0.1)} className="lg:col-start-2 lg:row-start-1 lg:self-end">
