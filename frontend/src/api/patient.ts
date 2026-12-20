@@ -1,4 +1,4 @@
-import { API_URL, ApiError, apiFetch } from './client'
+import { API_URL, ApiError, NGROK_HEADERS, apiFetch } from './client'
 import { readSse } from './sse'
 
 /** Patient API: the clinic comes from the URL slug, the conversation from X-Session-Token. */
@@ -89,6 +89,7 @@ export async function sendChat(
       'Content-Type': 'application/json',
       Accept: 'text/event-stream',
       'X-Session-Token': token,
+      ...NGROK_HEADERS,
     },
     body: JSON.stringify({ message }),
     signal,

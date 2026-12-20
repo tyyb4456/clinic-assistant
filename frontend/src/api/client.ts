@@ -1,5 +1,10 @@
 export const API_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:8000').replace(/\/$/, '')
 
+/** Free ngrok serves an HTML warning page to browser requests unless this header is sent. */
+export const NGROK_HEADERS: Record<string, string> = API_URL.includes('.ngrok')
+  ? { 'ngrok-skip-browser-warning': 'true' }
+  : {}
+
 export class ApiError extends Error {
   readonly status: number
 
@@ -11,7 +16,7 @@ export class ApiError extends Error {
 
 /** Small fetch wrapper: JSON in, JSON out, throws ApiError on non-2xx responses. */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const headers = new Headers(init.headers)
+  const headers = new Headers({ ...NGROK_HEADERS, ...(init.headers as Record<string, string>) })
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }

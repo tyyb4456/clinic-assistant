@@ -23,6 +23,36 @@
   /* Urdu script only (the font file covers Arabic-script letters); Latin falls back */
   --font-urdu: "Noto Nastaliq Urdu", "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
 
+  /* Landing page: soft clay, taken from the colours of the illustrations */
+  --color-clay-canvas: #f7f5ef;
+  --color-clay-cream: #fffaf1;
+  --color-clay-cream-deep: #f1e8d6;
+  --color-clay-mint: #cdeadc;
+  --color-clay-mint-strong: #96d4b9;
+  --color-clay-sky: #d6e6f6;
+  --color-clay-peach: #f9d8c6;
+  --color-clay-ink: #17332f;
+  --color-clay-muted: #4a5f5b;
+  --color-clay-deep: #1f6b55;
+  /* Feature icons were cut from a sheet on this colour; cards share it so the art sits right */
+  --color-clay-sheet: #f5f4f0;
+
+  /* Clay = light from above (inner top highlight), a soft inner bottom, then a wide, low outer shadow */
+  --shadow-clay:
+    inset 0 2px 1px rgb(255 255 255 / 0.85), inset 0 -4px 10px rgb(23 51 47 / 0.06),
+    0 2px 4px rgb(23 51 47 / 0.05), 0 14px 30px -12px rgb(23 51 47 / 0.2);
+  --shadow-clay-lg:
+    inset 0 2px 1px rgb(255 255 255 / 0.9), inset 0 -6px 14px rgb(23 51 47 / 0.06),
+    0 4px 8px rgb(23 51 47 / 0.05), 0 30px 60px -24px rgb(23 51 47 / 0.28);
+  --shadow-clay-xl:
+    inset 0 2px 1px rgb(255 255 255 / 0.9), inset 0 -6px 14px rgb(23 51 47 / 0.06),
+    0 6px 12px rgb(23 51 47 / 0.06), 0 40px 70px -24px rgb(23 51 47 / 0.32);
+  --shadow-clay-mint:
+    inset 0 2px 1px rgb(255 255 255 / 0.7), inset 0 -4px 8px rgb(18 63 51 / 0.12),
+    0 2px 4px rgb(18 63 51 / 0.08), 0 12px 24px -10px rgb(31 107 85 / 0.5);
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
   --animate-fade-in: fade-in 220ms cubic-bezier(0.2, 0, 0, 1);
   @keyframes fade-in {
     from { opacity: 0; transform: translateY(4px); }
@@ -58,7 +88,69 @@ html {
   30% { opacity: 1; }
 }
 
+/* ---------- Landing page ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Smooth anchor scrolling only where the landing page is mounted, never in the chat or admin */
+  html:has(#landing) { scroll-behavior: smooth; }
+}
+
+#landing :focus-visible {
+  outline-color: var(--color-clay-deep);
+  outline-offset: 3px;
+}
+
+/* Idle float for illustrations: a CSS loop runs on the compositor, so it stays smooth while JS is busy */
+.clay-float {
+  animation: clay-float var(--float-duration, 6s) ease-in-out var(--float-delay, 0s) infinite;
+}
+
+@keyframes clay-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(var(--float-y, -10px)); }
+}
+
+/* The illustrations have their own soft background: fade the edges so no rectangle shows */
+.edge-fade {
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 8%, #000 92%, transparent),
+    linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 8%, #000 92%, transparent),
+    linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
+  mask-composite: intersect;
+}
+
+.typing-bounce {
+  animation: typing-bounce 900ms ease-in-out infinite;
+}
+
+@keyframes typing-bounce {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.45; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+dialog.clay-dialog[open] {
+  animation: dialog-in 260ms var(--ease-out-strong);
+}
+
+dialog.clay-dialog[open]::backdrop {
+  background: rgb(23 51 47 / 0.45);
+  animation: backdrop-in 260ms var(--ease-out-strong);
+}
+
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+
+@keyframes backdrop-in {
+  from { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .clay-float, .typing-bounce { animation: none; }
+  dialog.clay-dialog[open], dialog.clay-dialog[open]::backdrop { animation-name: backdrop-in; }
   .typing-dot { animation: none; opacity: 0.6; }
   .animate-fade-in, .animate-pulse { animation: none; }
 }
