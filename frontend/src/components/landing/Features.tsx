@@ -10,7 +10,7 @@ const COPY = {
   subtitle: 'Accurate, safe and easy to keep up to date.',
 }
 
-/** Icons are cut from features.jpeg by scripts/landing-images.py. */
+/** Icons are cut from assets-src/features/*.jpeg by scripts/landing-images.py. */
 const FEATURES: Feature[] = [
   { icon: '/features/sources.webp', title: 'Answers with sources', text: 'Every reply shows the exact document and page it came from.' },
   { icon: '/features/languages.webp', title: 'English + Urdu', text: 'Understands English, Urdu and Roman Urdu questions.' },

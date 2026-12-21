@@ -40,7 +40,7 @@ export function FeatureCard({ feature, index, tint, showIcon }: { feature: Featu
       {showIcon && (
         <m.div
           variants={reduce ? undefined : iconTilt}
-          className={`grid size-[72px] shrink-0 place-items-center rounded-full shadow-clay sm:size-24 ${TINT_BG[tint]}`}
+          className={`grid size-[72px] shrink-0 place-items-center rounded-[22px] shadow-clay sm:size-24 sm:rounded-[28px] ${TINT_BG[tint]}`}
         >
           {missing ? (
             // Placeholder that keeps the card's shape if an icon file is missing

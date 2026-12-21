@@ -4,11 +4,11 @@
 
 Writes to public/:
   hero.webp, how-it-works.webp, features.webp, safe.webp, pilot.webp   section images
-  features/{sources,languages,handoff,updates,unanswered,quality}.webp  6 icons cut from features
+  features/{sources,languages,handoff,updates,unanswered,quality}.webp  6 icons cut from features/*.jpeg
   avatar.webp                                                          mascot face, for the brand and chat card
   favicon.png, apple-touch-icon.png, og-image.jpg                       from the hero image
 
-The originals are 1344x756, so nothing is upscaled: the "about 1600px" target is capped at the
+The section originals are 1344x756, so nothing is upscaled: the "about 1600px" target is capped at the
 source width. Hero, safe and pilot are cropped to their subject, so text placed next to them can
 never sit on top of the illustration.
 """
@@ -32,13 +32,17 @@ CROPS: dict[str, tuple[int, int, int, int] | None] = {
     "pilot": (80, 80, 720, 700),  # mascot with the gift
 }
 
-# Feature icons, read left to right, top to bottom over a 3x2 grid of equal cells
+# Feature icons, one 1024x1024 original each in assets-src/features/
 ICON_NAMES = ["sources", "languages", "handoff", "updates", "unanswered", "quality"]
+ICON_WORK_SIZE = 512  # cut at this size: averages out the grain and keeps the flood fills quick
 ICON_SIZE = 256  # longest side; shown at 64-88 CSS px, so this covers 3x screens
 ICON_MARGIN = 0.06  # transparent margin around the trimmed icon, as a share of its size
 # Distance from the sheet background (0-255, largest channel) that counts as "not background".
-# Cream paper is only ~22 off the background, so this is low; it also catches each icon's drop shadow.
-EDGE_THRESHOLD = 12
+# The folded paper corners are under 12 off the background and its grain reaches ~4, so this sits
+# between the two; it also catches each icon's drop shadow.
+EDGE_THRESHOLD = 8
+# Background seen through an icon, which fill_holes would keep: a point inside it, at ICON_WORK_SIZE
+ICON_HOLES = {"handoff": (382, 288)}  # gap inside the arrow's loop
 # The icons float, so each drop shadow is a separate blob below its icon. A shadow is never more
 # than ~35 off the background at its darkest; every drawn part (paper outlines, colour) goes past this.
 SHADOW_MAX = 48
@@ -101,14 +105,21 @@ def drop_shadow_blobs(mask: Image.Image, distance: Image.Image) -> Image.Image:
     return keep
 
 
-def cut_icon(cell: Image.Image) -> Image.Image:
-    """Transparent icon from one cell: everything off the background, minus the drop shadow."""
+def cut_icon(cell: Image.Image, hole: tuple[int, int] | None = None) -> Image.Image:
+    """Transparent icon from one image: everything off the background, minus the drop shadow."""
     bg = border_color(cell)
     distance = distance_from(cell, bg)
     mask = distance.point(lambda v: 255 if v > EDGE_THRESHOLD else 0)
     mask = mask.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))  # close small gaps in outlines
+    see_through = None
+    if hole:
+        flooded = mask.copy()
+        ImageDraw.floodfill(flooded, hole, 128)
+        see_through = flooded.point(lambda v: 255 if v == 128 else 0)
     mask = fill_holes(mask)  # pale insides (cream paper) count as the icon
     mask = drop_shadow_blobs(mask, distance)
+    if see_through:
+        mask = ImageChops.subtract(mask, see_through)
 
     # Pull the edge in by a pixel so no background fringe is left, then anti-alias it
     alpha = mask.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
@@ -126,13 +137,10 @@ def cut_icon(cell: Image.Image) -> Image.Image:
 
 
 def feature_icons() -> None:
-    sheet = Image.open(SRC / "features.jpeg").convert("RGB")
-    cols, rows = 3, 2
-    cw, ch = sheet.width // cols, sheet.height // rows
-    for index, name in enumerate(ICON_NAMES):
-        col, row = index % cols, index // cols
-        cell = sheet.crop((col * cw, row * ch, (col + 1) * cw, (row + 1) * ch))
-        save_webp(cut_icon(cell), f"features/{name}.webp")
+    for name in ICON_NAMES:
+        image = Image.open(SRC / "features" / f"{name}.jpeg").convert("RGB")
+        image = image.resize((ICON_WORK_SIZE, ICON_WORK_SIZE), Image.LANCZOS)
+        save_webp(cut_icon(image, ICON_HOLES.get(name)), f"features/{name}.webp")
 
 
 def round_mask(size: int) -> Image.Image:
