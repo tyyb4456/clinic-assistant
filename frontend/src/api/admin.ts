@@ -78,10 +78,13 @@ export interface ClinicSettings {
   default_language: Language
   handoff_contact: string | null
   emergency_message: string | null
+  notification_email: string | null
+  /** false: the server has no email settings yet, so alerts are not sent. */
+  email_configured: boolean
 }
 
 export type ClinicSettingsUpdate = Partial<
-  Pick<ClinicSettings, 'default_language' | 'handoff_contact' | 'emergency_message'>
+  Pick<ClinicSettings, 'default_language' | 'handoff_contact' | 'emergency_message' | 'notification_email'>
 >
 
 export type EvalCategory =

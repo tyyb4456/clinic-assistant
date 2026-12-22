@@ -12,9 +12,9 @@ const COPY = {
 
 /** Icons are cut from assets-src/features/*.jpeg by scripts/landing-images.py. */
 const FEATURES: Feature[] = [
-  { icon: '/features/sources.webp', title: 'Answers with sources', text: 'Every reply shows the exact document and page it came from.' },
+  { icon: '/features/sources.webp', title: 'Answers with sources', text: 'Every answer names the document it came from, with the page number for PDFs.' },
   { icon: '/features/languages.webp', title: 'English + Urdu', text: 'Understands English, Urdu and Roman Urdu questions.' },
-  { icon: '/features/handoff.webp', title: 'Safe handoff', text: 'Medical and emergency questions go straight to your staff.' },
+  { icon: '/features/handoff.webp', title: 'Safe handoff', text: 'Medical questions are left to your staff, emergencies sent to urgent care, and your team gets an email alert.' },
   { icon: '/features/updates.webp', title: 'Instant updates', text: 'Upload a new fee list and answers change right away.' },
   { icon: '/features/unanswered.webp', title: 'Unanswered questions log', text: "See what patients ask that your documents don't cover." },
   { icon: '/features/quality.webp', title: 'Quality dashboard', text: 'Accuracy, speed and cost, tracked on every update.' },

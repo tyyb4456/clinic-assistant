@@ -68,7 +68,7 @@ http://localhost:5173/admin. Staff sign in with Clerk and choose their clinic (C
 | Documents | Upload (drag and drop or pick; title and category), Replace, Retry a failed one, Delete. The list refreshes every 2 s while a document is processing. During a Replace the old version keeps answering patients until the new one is ready |
 | Unanswered | What patients asked that the documents don't cover, most asked first, with language, reason and dates. Resolve (optionally naming the document that now answers it), Ignore, Reopen. A resolved question asked again goes back to Open |
 | Quality | Eval runs (see [Evals](#evals)): safety pass/fail, behavior accuracy, answer score, citation hit rate, refusal rate, latency, cost; bars by category or language; every question's result, filterable by category. Pick a second run to compare side by side. Refreshes by itself while a run is going |
-| Clinic settings | Handoff phone number (told to patients and used for the call button), emergency message (added after "seek urgent care now"), default language |
+| Clinic settings | Handoff phone number (told to patients and used for the call button), staff alert email (see [Email](#email-staff-alerts-and-pilot-requests)), emergency message (added after "seek urgent care now"), default language |
 | Staff | Clerk's organization members page: invite by email, change roles, remove |
 
 Roles come from the Clerk organization role (`admin` = owner, `member` = staff) and are checked by the API on every call:
@@ -104,6 +104,17 @@ Admin API (all need `Authorization: Bearer <Clerk session token>`; another clini
 3. Copy the endpoint's **Signing Secret** (`whsec_...`) into `.env` as `CLERK_WEBHOOK_SIGNING_SECRET` and restart the backend.
 
 Requests with a bad signature, or older than 5 minutes, are rejected (`400`).
+
+## Email (staff alerts and pilot requests)
+
+Email is off until the SMTP settings are in `.env` (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`; any provider). Restart the backend after changing them. Emails are sent in the background, and a failure is logged, never shown to the patient.
+
+- **Staff alerts:** when a chat is handed off (medical advice or emergency), the clinic's **Staff alert email** (Clinic settings) gets the question, with phone and CNIC numbers masked. The chat is anonymous, so staff cannot reply to the patient; the patient is told to call. The same kind of handoff in the same chat is emailed once per 10 minutes, and a clinic gets at most 30 an hour of each kind. Questions the documents don't cover are not emailed; they are in Unanswered.
+- **Pilot requests:** `POST /pilot-requests` (the landing page form) saves the request in `pilot_requests`, then emails `PILOT_NOTIFY_EMAIL` if set. The API's database role can only insert there; to read them:
+
+```bash
+cd backend && uv run python -m scripts.list_pilot_requests
+```
 
 ## Chat (patients)
 
@@ -207,7 +218,7 @@ cd backend && uv run pytest && uv run ruff check . && uv run ruff format --check
 cd frontend && npm run lint && npm run build
 ```
 
-Backend tests need the database running. They create and use a separate `clinic_test` database, so your dev data is not touched.
+Backend tests need the database running. They create and use a separate `clinic_test` database, so your dev data is not touched. To run parts of the suite at the same time, give each its own database: `TEST_DB=clinic_test_2 uv run pytest tests/test_chat.py`.
 
 ## Database migrations
 

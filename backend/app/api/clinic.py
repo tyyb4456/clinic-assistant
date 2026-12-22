@@ -20,7 +20,7 @@ async def update_clinic(
     body: ClinicSettingsUpdate, ctx: OwnerContext, session: DbSession
 ) -> ClinicSettings:
     """Owner only. The next chat reply uses the new values. An empty string clears the
-    handoff contact or emergency message."""
+    handoff contact, emergency message or alert email."""
     clinic = await session.get_one(Clinic, ctx.clinic_id)
     for field, value in body.model_dump(exclude_unset=True).items():
         if field == "default_language" and value is None:

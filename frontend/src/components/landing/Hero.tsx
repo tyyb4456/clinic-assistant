@@ -10,7 +10,7 @@ import { VideoModal } from './VideoModal'
 const COPY = {
   title: "Your clinic's front desk, answering 24/7.",
   subtitle:
-    'Upload your fees, timings and policies. Patients get instant, accurate answers with sources, in English and Urdu. Medical questions go straight to your staff.',
+    'Upload your fees, timings and policies. Patients get instant, accurate answers with sources, in English and Urdu. Medical questions are left to your staff.',
   primary: 'Try the live demo',
   secondary: 'Watch 60-sec video',
 } as const
@@ -42,12 +42,14 @@ export function Hero() {
             <ClayButton to={SITE.demoUrl} fullOnMobile>
               {COPY.primary}
             </ClayButton>
-            <ClayButton variant="secondary" onClick={() => setVideoOpen(true)} fullOnMobile>
-              <span className="grid size-6 place-items-center rounded-full bg-clay-mint text-clay-deep" aria-hidden="true">
-                <PlayIcon className="size-3" />
-              </span>
-              {COPY.secondary}
-            </ClayButton>
+            {SITE.demoVideo && (
+              <ClayButton variant="secondary" onClick={() => setVideoOpen(true)} fullOnMobile>
+                <span className="grid size-6 place-items-center rounded-full bg-clay-mint text-clay-deep" aria-hidden="true">
+                  <PlayIcon className="size-3" />
+                </span>
+                {COPY.secondary}
+              </ClayButton>
+            )}
           </m.div>
         </m.div>
 

@@ -14,7 +14,7 @@ const COPY = {
 const STEPS = [
   {
     title: 'Upload your documents',
-    text: 'Add your fees, doctor timings, test preparation and policies as PDF, Word or scanned files.',
+    text: 'Add your fees, doctor timings, test preparation and policies as PDF, Word or text files.',
     image: { src: '/how/step1.png', alt: 'Documents going into a folder with an upload arrow', width: 600, height: 600 },
   },
   {
@@ -24,7 +24,7 @@ const STEPS = [
   },
   {
     title: 'Patients get instant answers',
-    text: 'Every answer shows its source. Medical and emergency questions go straight to your staff.',
+    text: 'Every answer shows its source. For medical questions they are told to contact your staff, and your team gets an email.',
     image: { src: '/how/step3.png', alt: 'A chat bubble with a check mark and a shield', width: 600, height: 600 },
   },
 ] satisfies { title: string; text: string; image: StepImage }[]

@@ -5,6 +5,8 @@ export const SITE = {
   avatar: { src: '/avatar.webp', width: 192, height: 192 },
   /** "Try the live demo" goes to /chat, which redirects to this clinic's chat (see App.tsx). */
   demoUrl: '/chat',
+  /** An .mp4 in /public, for example '/demo.mp4'. Empty: the hero has no "Watch" button. */
+  demoVideo: '' as string,
   contact: {
     email: 'hello@example.com',
     whatsapp: '+92 300 0000000',

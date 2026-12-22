@@ -8,6 +8,7 @@ Needs the database running: docker compose up -d
 
 import asyncio
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -19,7 +20,10 @@ from pathlib import Path
 import pytest
 from sqlalchemy.engine import make_url
 
-TEST_DB = "clinic_test"
+# Set TEST_DB to run parts of the suite at the same time, each on its own database
+TEST_DB = os.environ.get("TEST_DB", "clinic_test")
+if not re.fullmatch(r"clinic_test\w*", TEST_DB):  # it is dropped and recreated
+    raise RuntimeError("TEST_DB must start with clinic_test")
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
 
@@ -56,6 +60,9 @@ def pytest_configure(config) -> None:
     os.environ["GOOGLE_API_KEY"] = ""
     # ...nor the real LLM API (LLM_API_KEY wins over XKIRO_API_KEY from .env)
     os.environ["LLM_API_KEY"] = ""
+    # ...nor send email. Tests that need it turn it on and replace mailer.send_email
+    os.environ["SMTP_HOST"] = ""
+    os.environ["PILOT_NOTIFY_EMAIL"] = ""
     get_settings.cache_clear()
 
     asyncio.run(_recreate_database(owner_url))

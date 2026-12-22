@@ -12,10 +12,10 @@ const COPY = {
   title: "It knows what it shouldn't answer.",
   subtitle: 'Built for healthcare, so it stays inside the lines.',
   points: [
-    'No diagnosis or medicine advice. Those questions go to your staff.',
+    'No diagnosis or medicine advice. Patients are told to ask your staff, and your team gets an email.',
     'Emergencies point patients to urgent care immediately.',
     "Answers come only from your documents. If they don't cover it, it says so.",
-    'No patient data stored.',
+    'No name or login needed. Chats are anonymous; messages are saved so the chat and your question log work.',
   ],
 }
 

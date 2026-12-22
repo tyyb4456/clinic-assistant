@@ -16,10 +16,14 @@
     "noEmit": true,
     "jsx": "react-jsx",
 
+    /* @/ points at src */
+    "paths": { "@/*": ["./src/*"] },
+
     /* Linting */
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "erasableSyntaxOnly": true,
+    /* Off: the vendored liquid-glass renderer uses a constructor parameter property; Vite compiles it fine */
+    "erasableSyntaxOnly": false,
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"]

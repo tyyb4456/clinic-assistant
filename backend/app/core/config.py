@@ -67,12 +67,29 @@ class Settings(BaseSettings):
     upload_dir: str = "storage/uploads"
     max_upload_mb: int = 20
 
+    # Email (staff alerts and pilot requests): any SMTP provider. Unset SMTP_HOST: email off.
+    # Port 465 uses TLS from the start; any other port upgrades with STARTTLS.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_starttls: bool = True  # turn off only for a local test server
+    # Who hears about "Book a free pilot" requests from the landing page
+    pilot_notify_email: str = ""
+    # Public address of the frontend, for links in emails. Defaults to the first CORS origin.
+    app_url: str = ""
+
     # Comma-separated list of allowed frontend origins
     cors_origins: str = Field(default="http://localhost:5173")
 
     @property
     def cors_origin_list(self) -> list[str]:
         return _split(self.cors_origins)
+
+    @property
+    def app_url_resolved(self) -> str:
+        return (self.app_url or next(iter(self.cors_origin_list), "")).rstrip("/")
 
     @property
     def llm_model_list(self) -> list[str]:
