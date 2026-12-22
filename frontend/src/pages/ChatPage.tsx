@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Language } from '../api/patient'
+import { ChatDock } from '../components/chat/ChatDock'
 import { ChatHeader } from '../components/chat/ChatHeader'
 import { ChatInput } from '../components/chat/ChatInput'
 import { ChatRail } from '../components/chat/ChatRail'
@@ -21,7 +22,7 @@ export function ChatPage() {
  */
 const BACKDROP =
   'clay-scope h-dvh bg-clay-canvas bg-[radial-gradient(55%_50%_at_85%_10%,var(--color-clay-glow-mint),transparent_70%),radial-gradient(45%_45%_at_5%_95%,var(--color-clay-glow-sky),transparent_70%)] md:p-6 lg:p-8'
-const CARD = 'flex min-w-0 flex-1 flex-col overflow-hidden bg-clay-cream md:rounded-[36px] md:shadow-clay-xl'
+const CARD = 'relative flex min-w-0 flex-1 flex-col overflow-hidden bg-clay-cream md:rounded-[36px] md:shadow-clay-xl'
 
 function ClinicChat({ slug }: { slug: string }) {
   const { clinic, loadState, messages, busy, waiting, send, retry, reload } = useChat(slug)
@@ -75,8 +76,10 @@ function ClinicChat({ slug }: { slug: string }) {
           >
             {messages.length === 0 && <Welcome language={language} clinicName={clinic.name} onLanguage={setPicked} />}
           </ChatWindow>
-          <QuickReplyPills language={language} onPick={send} disabled={busy} />
-          <ChatInput placeholder={text.placeholder} disclaimer={text.disclaimer} disabled={busy} onSend={send} />
+          <ChatDock>
+            <QuickReplyPills language={language} onPick={send} disabled={busy} />
+            <ChatInput placeholder={text.placeholder} disclaimer={text.disclaimer} disabled={busy} onSend={send} />
+          </ChatDock>
         </main>
       </div>
     </div>

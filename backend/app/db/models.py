@@ -99,6 +99,26 @@ class Clinic(Base):
     default_language: Mapped[str] = mapped_column(Text, nullable=False, server_default="en")
     handoff_contact: Mapped[str | None] = mapped_column(Text)
     emergency_message: Mapped[str | None] = mapped_column(Text)
+    # Emailed when a patient is handed off (services/alerts.py). NULL = no alerts
+    notification_email: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = timestamp_now()
+
+
+class PilotRequest(Base):
+    """A "Book a free pilot" form entry. Not tenant data: no clinic exists yet. The API's
+    role can only INSERT here (migration 0006)."""
+
+    __tablename__ = "pilot_requests"
+    __table_args__ = (
+        CheckConstraint("doctors IN ('1','2-5','6+')", name="ck_pilot_requests_doctors"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    clinic_name: Mapped[str] = mapped_column(Text, nullable=False)
+    contact_name: Mapped[str] = mapped_column(Text, nullable=False)
+    contact: Mapped[str] = mapped_column(Text, nullable=False)  # email or WhatsApp number
+    doctors: Mapped[str] = mapped_column(Text, nullable=False)
+    message: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = timestamp_now()
 
 

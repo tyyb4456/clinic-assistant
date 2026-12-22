@@ -6,8 +6,8 @@ import { SITE } from './site'
 const COPY = {
   label: 'Example conversation',
   patient: 'Which medicine should I take for my fever?',
-  assistant: "I can't advise on medicines. I'm connecting you with our staff who can help.",
-  chip: 'Handed off to staff',
+  assistant: "I can't give medical advice. A doctor needs to answer that. Please contact the clinic staff.",
+  chip: 'Staff alerted by email',
   replay: 'Replay conversation',
 }
 

@@ -1,5 +1,10 @@
+import { lazy, Suspense } from 'react'
 import type { Language } from '../../api/patient'
 import { CHAT_TEXT, LANGUAGES, hasUrduScript } from './chatText'
+
+// The glass lens (WebGL) loads after the chat, so it adds nothing to the patient's first load.
+// Until it arrives the mint pill simply jumps between languages, as it always did.
+const GlassLens = lazy(() => import('@/components/liquid-glass/glass-lens'))
 
 /** The empty chat: the language choice, then the assistant's greeting as its first bubble. */
 export function Welcome({
@@ -15,21 +20,39 @@ export function Welcome({
   const urdu = language === 'ur'
   return (
     <section dir={urdu ? 'rtl' : 'ltr'} className="pt-3 pb-2" aria-labelledby="welcome-heading">
-      <div role="radiogroup" aria-label="Language" className="inline-flex gap-1 rounded-full bg-clay-surface p-1 shadow-clay-inset ring-1 ring-clay-cream-deep">
-        {LANGUAGES.map((lang) => (
-          <button
-            key={lang}
-            type="button"
-            role="radio"
-            aria-checked={lang === language}
-            onClick={() => onLanguage(lang)}
-            className={`min-h-9 rounded-full px-4 text-[13px] font-bold transition-[background-color,color,box-shadow] duration-150 ${
-              lang === language ? 'bg-clay-mint text-clay-deep shadow-clay' : 'text-clay-muted hover:text-clay-ink'
-            } ${hasUrduScript(CHAT_TEXT[lang].label) ? 'font-urdu' : ''}`}
-          >
-            {CHAT_TEXT[lang].label}
-          </button>
-        ))}
+      {/* The clay track stays; the choice travels between languages as a glass lens */}
+      <div
+        role="radiogroup"
+        aria-label="Language"
+        className="relative isolate inline-flex gap-1 rounded-full bg-clay-surface p-1 shadow-clay-inset ring-1 ring-clay-cream-deep"
+      >
+        <Suspense fallback={null}>
+          <GlassLens value={language} />
+        </Suspense>
+        {LANGUAGES.map((lang) => {
+          const selected = lang === language
+          return (
+            <button
+              key={lang}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onLanguage(lang)}
+              className={`relative min-h-9 rounded-full px-4 text-[13px] font-bold ${
+                selected ? 'text-clay-deep [[data-glass-traveling]_&]:text-clay-muted' : 'text-clay-muted hover:text-clay-ink'
+              } ${hasUrduScript(CHAT_TEXT[lang].label) ? 'font-urdu' : ''}`}
+            >
+              {selected && (
+                <span
+                  aria-hidden="true"
+                  data-glass-highlight=""
+                  className="absolute inset-0 rounded-full bg-clay-mint shadow-clay [[data-glass-moving]_&]:opacity-0"
+                />
+              )}
+              <span className="relative z-20">{CHAT_TEXT[lang].label}</span>
+            </button>
+          )
+        })}
       </div>
 
       <div className="bubble-in mt-5 max-w-[92%] origin-bottom-left rounded-[22px] rounded-es-lg bg-clay-butter px-4.5 py-3.5 shadow-bubble sm:max-w-[80%]">

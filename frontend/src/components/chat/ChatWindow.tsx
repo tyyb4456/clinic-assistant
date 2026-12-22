@@ -55,12 +55,13 @@ export function ChatWindow({ messages, waiting, language, clinicName, handoffCon
     <div
       ref={scroller}
       onScroll={onScroll}
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+      // A soft mint and sky glow along the bottom, under the frosted dock, so its glass reads as glass
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[radial-gradient(55%_38%_at_100%_100%,var(--color-clay-glow-mint),transparent_70%),radial-gradient(45%_32%_at_0%_100%,var(--color-clay-glow-sky),transparent_70%)]"
       role="log"
       aria-live="polite"
       aria-relevant="additions"
     >
-      <div ref={content} className="flex flex-col px-4 pt-4 pb-4 sm:px-7">
+      <div ref={content} className="flex flex-col px-4 pt-4 pb-[calc(var(--chat-dock-h,0px)+1rem)] sm:px-7">
         {children}
         {messages.map((message, i) => {
           const lang = isLanguage(message.language) ? message.language : language

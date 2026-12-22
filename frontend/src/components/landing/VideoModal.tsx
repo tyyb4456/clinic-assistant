@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { CloseIcon, PlayIcon } from './icons'
+import { SITE } from './site'
 
-/** Set `src` to an .mp4 in /public (for example '/demo.mp4') to replace the placeholder. */
 const DEMO_VIDEO = {
-  src: '',
+  src: SITE.demoVideo,
   poster: '/how-it-works.webp',
   title: 'ClinicDesk AI in 60 seconds',
   placeholder: 'The 60-second video is coming soon.',

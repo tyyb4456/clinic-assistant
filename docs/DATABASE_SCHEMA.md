@@ -1,6 +1,6 @@
 # Clinic Front Desk Assistant: Database Schema
 
-PostgreSQL 17 + pgvector (`pgvector/pgvector:pg17`). Every table is scoped by `clinic_id`, so one deployment can serve several clinics, and the database itself enforces that one clinic cannot see another's data.
+PostgreSQL 17 + pgvector (`pgvector/pgvector:pg17`). Every table is scoped by `clinic_id`, except `pilot_requests`, so one deployment can serve several clinics, and the database itself enforces that one clinic cannot see another's data.
 
 **Privacy note:** no patient identifiers are stored. Patients never log in; conversations are anonymous sessions.
 
@@ -14,6 +14,7 @@ PostgreSQL 17 + pgvector (`pgvector/pgvector:pg17`). Every table is scoped by `c
 | Knowledge base | `documents`, `chunks` |
 | Chat | `conversations`, `messages`, `message_citations`, `message_feedback` |
 | Owner insights | `unanswered_questions` |
+| Landing page | `pilot_requests` (not tenant data) |
 | Quality | `eval_questions`, `eval_runs`, `eval_results` |
 
 ## Tenant isolation and auth
@@ -90,7 +91,20 @@ CREATE TABLE clinics (
     default_language   TEXT NOT NULL DEFAULT 'en',       -- en | ur | roman_ur
     handoff_contact    TEXT,                             -- phone / WhatsApp for "talk to staff"
     emergency_message  TEXT,                             -- shown when an emergency is detected
+    notification_email TEXT,                             -- emailed on a handoff; NULL = no alerts (0006)
     created_at         TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- "Book a free pilot" requests (0006). No clinic_id: these clinics are not customers yet.
+-- clinic_app may only INSERT; scripts/list_pilot_requests.py reads them as the owner role.
+CREATE TABLE pilot_requests (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    clinic_name   TEXT NOT NULL,
+    contact_name  TEXT NOT NULL,
+    contact       TEXT NOT NULL,                         -- email or WhatsApp number
+    doctors       TEXT NOT NULL CHECK (doctors IN ('1','2-5','6+')),
+    message       TEXT,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- Mirror of Clerk organization members. No passwords: Clerk handles sign-in.

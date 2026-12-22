@@ -85,9 +85,8 @@ export function Navbar() {
       <div className="relative mx-auto max-w-6xl">
         <div
           className={`flex h-16 items-center justify-between gap-3 rounded-full pr-2.5 pl-3 transition-[background-color,box-shadow] duration-300 ${
-            scrolled || menuOpen
-              ? 'bg-clay-cream/90 shadow-clay-lg backdrop-blur-md'
-              : 'bg-clay-cream/75 shadow-clay backdrop-blur-sm'
+            // Liquid glass on the clay pill: a frosted face and a lit top edge (index.css)
+            scrolled || menuOpen ? 'glass-pane glass-rim' : 'glass-pane glass-rim-soft'
           }`}
         >
           <a href="#landing" className="flex min-h-11 items-center gap-2.5 rounded-full pr-2 font-extrabold text-clay-ink">

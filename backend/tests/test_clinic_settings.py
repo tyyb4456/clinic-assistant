@@ -30,6 +30,8 @@ async def test_staff_can_read_the_settings(client, clinics, signing_key):
         "default_language": "en",
         "handoff_contact": None,
         "emergency_message": None,
+        "notification_email": None,
+        "email_configured": False,
     }
 
 
@@ -101,6 +103,8 @@ async def test_one_clinics_owner_only_changes_their_own_clinic(
         {"handoff_contact": "call reception"},
         {"handoff_contact": "12345"},  # too few digits
         {"handoff_contact": "+92 300 1234567 891011"},  # too many digits
+        {"notification_email": "not an email"},
+        {"notification_email": "a@clinic.com, b@clinic.com"},  # one address only
         {"default_language": "fr"},
         {"emergency_message": "x" * 501},
         {"name": "Renamed"},  # not a setting staff can change here

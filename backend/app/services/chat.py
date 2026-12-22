@@ -4,7 +4,7 @@ Each database step uses its own short session, scoped to the clinic with set_ten
 transaction stays open while the LLM is answering. The answer, its citations, the
 language and intent of both messages and, for a question that was not answered from the
 documents (not_in_docs or handed_off), the entry in `unanswered_questions` are saved in one
-transaction.
+transaction. A handoff also emails the clinic (services/alerts.py).
 
 If the patient disconnects mid-answer, the question is saved and the answer is not.
 """
@@ -26,6 +26,7 @@ from app.agents.graph import build_graph
 from app.agents.state import ChatDeps, ChatState
 from app.db.models import Clinic, Conversation, Message, MessageCitation, UnansweredQuestion
 from app.db.session import SessionLocal, set_tenant
+from app.services import alerts
 from app.services.ingestion.embedder import Embedder, EmbeddingError
 from app.services.language import LANGUAGES
 from app.services.llm import LLMCall, LLMClient, LLMError
@@ -109,7 +110,19 @@ async def run_turn(
         message = await _save_answer(
             session, clinic_id, conversation_id, question_id, question, final, latency_ms
         )
+        alert_due = bool(clinic.notification_email) and await alerts.is_due(session, message)
         await session.commit()
+
+    # After the commit, and in the background: the patient never waits for an email
+    if alert_due:
+        alerts.send_handoff_alert(
+            clinic.notification_email,
+            clinic_id=clinic_id,
+            clinic_name=clinic.name,
+            intent=final.get("intent"),
+            masked_question=mask_identifiers(question),
+            handoff_contact=clinic.handoff_contact,
+        )
 
     yield ChatEvent(
         "done",

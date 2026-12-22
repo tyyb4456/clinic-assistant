@@ -40,6 +40,7 @@ clinic-assistant/
 │   │   │   ├── unanswered.py     # unanswered questions log (owner resolves / ignores)
 │   │   │   ├── clinic.py         # clinic settings (owner changes them)
 │   │   │   ├── webhooks.py       # Clerk webhook: keeps the users mirror in sync (svix signature)
+│   │   │   ├── pilot.py          # POST /pilot-requests (landing page form)
 │   │   │   ├── evals.py          # run + fetch eval results
 │   │   │   ├── analytics.py      # usage, latency, cost
 │   │   │   └── health.py
@@ -58,6 +59,9 @@ clinic-assistant/
 │   │   │   ├── language.py       # English / Urdu / Roman Urdu detection
 │   │   │   ├── safety.py         # emergency / medicine / rule-change keyword lists
 │   │   │   ├── unanswered.py     # list, resolve, ignore
+│   │   │   ├── alerts.py         # emails the clinic on a handoff
+│   │   │   ├── pilot.py          # saves pilot requests, emails the team
+│   │   │   ├── mailer.py         # SMTP, sent in the background
 │   │   │   └── members.py        # Clerk membership events -> users mirror
 │   │   │
 │   │   ├── agents/               # LangGraph
@@ -102,6 +106,7 @@ clinic-assistant/
 │   │
 │   ├── scripts/
 │   │   ├── seed_demo.py          # creates demo clinic + user + ingests sample docs
+│   │   ├── list_pilot_requests.py # shows pilot requests
 │   │   └── reset_demo.py         # wipes demo data (handy before each client call)
 │   │
 │   └── tests/

@@ -17,7 +17,7 @@ export function SettingsPage() {
     <>
       <PageHeader
         title="Clinic settings"
-        description="Used in the assistant's replies: the number patients are told to call, and what it says in an emergency."
+        description="Used in the assistant's replies: the number patients are told to call, and what it says in an emergency. Also who is emailed when a patient needs a person."
       />
       {settings.isPending ? (
         <div className="flex items-center gap-3 py-10 text-sm text-gray-500">
@@ -41,13 +41,15 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
   const [language, setLanguage] = useState<Language>(saved.default_language)
   const [contact, setContact] = useState(saved.handoff_contact ?? '')
   const [emergency, setEmergency] = useState(saved.emergency_message ?? '')
+  const [alertEmail, setAlertEmail] = useState(saved.notification_email ?? '')
   const [savedAt, setSavedAt] = useState<number | null>(null)
-  const ids = { language: useId(), contact: useId(), emergency: useId(), contactHint: useId(), emergencyHint: useId() }
+  const ids = { language: useId(), contact: useId(), emergency: useId(), contactHint: useId(), emergencyHint: useId(), alert: useId(), alertHint: useId() }
 
   const changes: ClinicSettingsUpdate = {}
   if (language !== saved.default_language) changes.default_language = language
   if (contact.trim() !== (saved.handoff_contact ?? '')) changes.handoff_contact = contact.trim()
   if (emergency.trim() !== (saved.emergency_message ?? '')) changes.emergency_message = emergency.trim()
+  if (alertEmail.trim() !== (saved.notification_email ?? '')) changes.notification_email = alertEmail.trim()
   const dirty = Object.keys(changes).length > 0
 
   return (
@@ -60,6 +62,7 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
             onSuccess: (next) => {
               setContact(next.handoff_contact ?? '')
               setEmergency(next.emergency_message ?? '')
+              setAlertEmail(next.notification_email ?? '')
               setSavedAt(Date.now())
             },
           })
@@ -88,6 +91,29 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
             <Hint id={ids.contactHint}>
               Patients are told to call this number for medical questions and anything the documents don't cover, and get a
               call button on those replies. Leave empty for none.
+            </Hint>
+          </Field>
+
+          <Field label="Staff alert email" htmlFor={ids.alert}>
+            <input
+              id={ids.alert}
+              type="email"
+              autoComplete="off"
+              value={alertEmail}
+              onChange={(e) => setAlertEmail(e.target.value)}
+              placeholder="frontdesk@clinic.com"
+              aria-describedby={ids.alertHint}
+              maxLength={254}
+              className={inputClass}
+            />
+            <Hint id={ids.alertHint}>
+              Emailed when a patient asks a medical question or describes an emergency, with the question (phone and CNIC
+              numbers hidden). Repeats within 10 minutes in the same chat are not sent again. Leave empty for none.
+              {!saved.email_configured && (
+                <strong className="mt-1 block font-semibold text-amber-800">
+                  Email isn't set up on the server yet, so no alerts are sent. Ask whoever runs it to add the SMTP settings.
+                </strong>
+              )}
             </Hint>
           </Field>
 
@@ -144,6 +170,7 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
                 setLanguage(saved.default_language)
                 setContact(saved.handoff_contact ?? '')
                 setEmergency(saved.emergency_message ?? '')
+                setAlertEmail(saved.notification_email ?? '')
               }}
             >
               Discard changes

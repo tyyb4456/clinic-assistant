@@ -333,3 +333,70 @@ dialog.clay-dialog[open]::backdrop {
   .typing-dot { animation: none; opacity: 0.6; }
   .animate-fade-in, .animate-pulse { animation: none; }
 }
+
+/*
+ * Liquid glass, light CSS layer. Only for clay surfaces that float over content: the chat dock,
+ * the landing navbar and mobile menu, the admin phone bar, modal scrims. The kit's WebGL glass
+ * (src/components/liquid-glass) is used where the kit has a part for the job; these bars have
+ * none, so they keep their clay shape and shadow and gain only a thinner tint, a frost and a
+ * bright top edge. A plain clay surface stays wherever the effect can't or shouldn't show.
+ */
+:root {
+  --glass-fill: color-mix(in srgb, var(--color-clay-cream) 68%, transparent);
+  --glass-edge: rgb(255 255 255 / 0.75);
+  --glass-blur: 16px;
+}
+
+:root[data-theme='dark'] {
+  --glass-fill: color-mix(in srgb, var(--color-clay-cream) 74%, transparent);
+  --glass-edge: rgb(255 255 255 / 0.09);
+}
+
+.glass-pane {
+  background-color: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--glass-blur)) saturate(1.5);
+}
+
+/* The chat's composer: messages scroll under it, its top edge catches the light */
+.glass-dock {
+  box-shadow: inset 0 1px 0 var(--glass-edge), 0 -14px 28px -22px var(--clay-drop);
+}
+
+/* A floating bar or panel: the clay shadow it had, plus a light rim along its top */
+.glass-rim {
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px rgb(255 255 255 / 0.12), var(--shadow-clay-lg);
+}
+
+/* The same, resting: the smaller clay shadow (same layer count, so the two transition smoothly) */
+.glass-rim-soft {
+  box-shadow: inset 0 1px 0 var(--glass-edge), inset 0 0 0 1px rgb(255 255 255 / 0.12), var(--shadow-clay);
+}
+
+/* A modal's scrim: the page behind softens instead of only darkening */
+dialog.clay-dialog::backdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* Phones: a smaller blur radius costs far less to repaint while scrolling */
+@media (max-width: 767px) {
+  :root { --glass-blur: 10px; }
+}
+
+/* No backdrop-filter, or the visitor asks for less transparency: solid clay, as before */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-pane { background-color: var(--color-clay-cream); }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-pane {
+    background-color: var(--color-clay-cream);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  dialog.clay-dialog::backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

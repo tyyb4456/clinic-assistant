@@ -46,7 +46,7 @@ export function AdminLayout() {
     <div className="min-h-dvh bg-clay-canvas bg-[radial-gradient(50%_40%_at_100%_0%,var(--color-clay-glow-mint),transparent_70%)] md:flex md:gap-6 md:p-5 lg:p-6">
       {/* Phone: top bar */}
       <div className="sticky top-0 z-20 px-3 pt-3 md:hidden">
-        <div className="flex h-16 items-center justify-between gap-2 rounded-full bg-clay-cream/90 pr-2.5 pl-3 shadow-clay-lg backdrop-blur-md">
+        <div className="flex h-16 items-center justify-between gap-2 glass-pane glass-rim rounded-full pr-2.5 pl-3">
           <Brand />
           <div className="flex items-center gap-2">
             <ThemeToggle />
