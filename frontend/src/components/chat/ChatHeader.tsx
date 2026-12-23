@@ -1,4 +1,6 @@
+import type { Language } from '../../api/patient'
 import { ThemeToggle } from '../../theme/ThemeToggle'
+import { LanguageSwitch } from './LanguageSwitch'
 import { type ChatText, hasUrduScript, telHref } from './chatText'
 
 /** The assistant's face: the same mascot as the landing page. */
@@ -9,48 +11,54 @@ interface Props {
   busy: boolean
   contact: string | null
   text: ChatText
+  language: Language
+  onLanguage: (language: Language) => void
 }
 
-/** Mascot avatar, clinic name, what the assistant is doing, and a way to call the clinic. */
-export function ChatHeader({ name, busy, contact, text }: Props) {
+/**
+ * Mascot avatar, clinic name, what the assistant is doing, a way to call the clinic, and the
+ * language. The language switch is a row of its own below lg, where one line has no room for it.
+ */
+export function ChatHeader({ name, busy, contact, text, language, onLanguage }: Props) {
   const status = busy ? text.working : text.subtitle
   return (
-    <header className="z-10 shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-7 md:pt-6">
-      <div className="flex items-center gap-3.5 border-b border-clay-cream-deep pb-3.5 md:gap-4 md:pb-5">
+    <header className="z-10 shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-7 md:pt-5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-3 border-b border-clay-cream-deep pb-3 md:gap-x-4 md:pb-4">
         <img
           {...ASSISTANT_AVATAR}
           alt=""
-          className="size-12 shrink-0 rounded-full bg-clay-mint ring-4 ring-clay-surface shadow-clay md:size-16"
+          className="size-11 shrink-0 rounded-full bg-clay-mint md:size-14"
         />
         <div className="min-w-0 flex-1">
-          <h1 dir="auto" className="truncate text-lg leading-tight font-extrabold tracking-[-0.01em] text-clay-ink md:text-[22px]">
+          <h1 dir="auto" className="line-clamp-2 text-lg leading-tight font-extrabold tracking-[-0.01em] text-balance break-words text-clay-ink md:text-[22px]">
             {name}
           </h1>
           <p
             dir="auto"
             aria-live="polite"
-            className={`mt-0.5 flex items-center gap-1.5 truncate text-[13px] text-clay-muted md:text-sm ${
-              hasUrduScript(status) ? 'font-urdu leading-loose' : 'leading-tight'
+            className={`mt-0.5 flex w-fit items-start gap-1.5 text-[13px] text-clay-muted md:text-sm ${
+              hasUrduScript(status) ? 'font-urdu leading-loose' : 'leading-snug'
             }`}
           >
             <span
-              className={`size-2 shrink-0 rounded-full ${busy ? 'animate-pulse bg-[#e0a458]' : 'bg-clay-mint-strong'}`}
+              className={`mt-[0.35em] size-2 shrink-0 rounded-full ${busy ? 'animate-pulse bg-[#e0a458]' : 'bg-clay-mint-strong'}`}
               aria-hidden="true"
             />
             {status}
           </p>
         </div>
+        <LanguageSwitch language={language} onLanguage={onLanguage} className="max-lg:order-last max-lg:basis-full" />
         {contact && (
           <a
             href={telHref(contact)}
             aria-label={text.call(contact)}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-clay-surface px-4 text-sm font-bold text-clay-ink shadow-clay transition-shadow duration-200 hover:shadow-clay-lg active:shadow-none md:hidden"
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-clay-surface text-sm font-bold whitespace-nowrap text-clay-ink shadow-clay transition-shadow duration-200 hover:shadow-clay-lg active:shadow-none max-sm:w-11 sm:px-4"
           >
             <PhoneIcon className="size-4 text-clay-deep" />
             <span className={`max-sm:sr-only ${hasUrduScript(text.callShort) ? 'font-urdu' : ''}`}>{text.callShort}</span>
           </a>
         )}
-        <ThemeToggle className="md:hidden" />
+        <ThemeToggle />
       </div>
     </header>
   )

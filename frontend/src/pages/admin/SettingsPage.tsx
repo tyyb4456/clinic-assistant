@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react'
 import { LANGUAGES, type ClinicSettings, type ClinicSettingsUpdate } from '../../api/admin'
 import type { Language } from '../../api/patient'
 import { Spinner } from '../../components/admin/PageSpinner'
-import { Button, Card, ErrorNotice, OwnerOnlyNotice, PageHeader } from '../../components/admin/ui'
+import { Button, Card, ErrorNotice, OwnerOnlyNotice, PageHeader, controlClass } from '../../components/admin/ui'
 import { useClinicSettings, useMe, useUpdateClinicSettings } from '../../hooks/useAdmin'
 
 const EMERGENCY_MAX = 500
@@ -70,9 +70,8 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
       >
         <fieldset disabled={!canEdit || update.isPending} className="flex flex-col gap-6 p-5 sm:p-6">
           <Field label="Clinic">
-            <p className="text-sm text-gray-900">
-              {saved.name} <span className="text-gray-500">· chat link /c/{saved.slug}</span>
-            </p>
+            <p className="text-sm text-gray-900">{saved.name}</p>
+            <Hint>Patients open the chat at /c/{saved.slug}</Hint>
           </Field>
 
           <Field label="Handoff phone number" htmlFor={ids.contact}>
@@ -127,7 +126,7 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
               maxLength={EMERGENCY_MAX}
               placeholder="For example: The nearest emergency department is at City Hospital, Main Boulevard."
               aria-describedby={ids.emergencyHint}
-              className={`${inputClass} h-auto py-2 leading-relaxed`}
+              className={`${inputClass} h-auto! py-2.5 leading-relaxed`}
             />
             <Hint id={ids.emergencyHint}>
               Added after the fixed "seek urgent care now" reply when a patient describes an emergency. Shown as written,
@@ -143,7 +142,7 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
               id={ids.language}
               value={language}
               onChange={(e) => setLanguage(e.target.value as Language)}
-              className={`${inputClass} max-w-xs bg-clay-surface`}
+              className={`${inputClass} max-w-xs`}
             >
               {LANGUAGES.map((l) => (
                 <option key={l.value} value={l.value}>
@@ -185,8 +184,7 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
   )
 }
 
-const inputClass =
-  'h-9 w-full rounded-xl border border-gray-300 px-3 text-sm text-gray-900 focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none disabled:bg-gray-50 disabled:text-gray-600'
+const inputClass = `${controlClass} w-full`
 
 function Field({ label, htmlFor, children }: { label: string; htmlFor?: string; children: ReactNode }) {
   return (

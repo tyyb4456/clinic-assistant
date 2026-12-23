@@ -1,9 +1,11 @@
 import { m } from 'framer-motion'
 import { useState } from 'react'
 import { ClayButton } from './ClayButton'
+import { DemoButton } from './DemoButton'
 import { HeroVisual } from './HeroVisual'
 import { PlayIcon } from './icons'
 import { fadeUp, stagger } from './motion'
+import { SampleAnswer } from './SampleAnswer'
 import { SITE } from './site'
 import { VideoModal } from './VideoModal'
 
@@ -21,10 +23,10 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-title"
-      className="relative overflow-hidden bg-clay-canvas bg-[radial-gradient(60%_55%_at_85%_35%,var(--color-clay-glow-mint),transparent_70%),radial-gradient(45%_45%_at_10%_90%,var(--color-clay-glow-sky),transparent_70%)]"
+      className="relative overflow-hidden bg-clay-canvas bg-[radial-gradient(48%_55%_at_76%_46%,var(--color-clay-glow-mint),transparent_75%)]"
     >
       {/* pt clears the floating navbar */}
-      <div className="mx-auto grid min-h-dvh max-w-7xl items-center gap-8 px-5 pt-28 pb-14 sm:px-8 lg:grid-cols-[46fr_54fr] lg:gap-12 lg:pt-24 lg:pb-16">
+      <div className="mx-auto grid min-h-dvh max-w-7xl items-center gap-8 px-5 pt-28 pb-12 sm:px-8 lg:grid-cols-[46fr_54fr] lg:gap-12 lg:pt-24 lg:pb-16">
         <m.div initial="hidden" animate="show" variants={stagger(0.1, 0.05)} className="max-w-xl">
           <m.h1
             id="hero-title"
@@ -34,14 +36,12 @@ export function Hero() {
             {COPY.title}
           </m.h1>
 
-          <m.p variants={fadeUp} className="mt-6 max-w-lg text-[17px] leading-relaxed text-pretty text-clay-muted sm:text-[19px]">
+          <m.p variants={fadeUp} className="mt-5 max-w-lg text-[17px] leading-relaxed text-pretty text-clay-muted sm:text-[19px]">
             {COPY.subtitle}
           </m.p>
 
-          <m.div variants={fadeUp} className="mt-10 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <ClayButton to={SITE.demoUrl} fullOnMobile>
-              {COPY.primary}
-            </ClayButton>
+          <m.div variants={fadeUp} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <DemoButton>{COPY.primary}</DemoButton>
             {SITE.demoVideo && (
               <ClayButton variant="secondary" onClick={() => setVideoOpen(true)} fullOnMobile>
                 <span className="grid size-6 place-items-center rounded-full bg-clay-mint text-clay-deep" aria-hidden="true">
@@ -50,6 +50,10 @@ export function Hero() {
                 {COPY.secondary}
               </ClayButton>
             )}
+          </m.div>
+
+          <m.div variants={fadeUp} className="mt-10">
+            <SampleAnswer />
           </m.div>
         </m.div>
 

@@ -23,7 +23,7 @@ export function Button({
   disabled,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md'; busy?: boolean }) {
-  const sizes = size === 'sm' ? 'h-8 px-3.5 text-xs' : 'h-10 px-5 text-sm'
+  const sizes = size === 'sm' ? 'h-10 px-4 text-sm' : 'h-11 px-5 text-sm'
   return (
     <button
       type="button"
@@ -34,6 +34,20 @@ export function Button({
       {busy && <Spinner className="size-4 text-current" />}
       {children}
     </button>
+  )
+}
+
+/** Text inputs and selects: one height, one corner, one focus ring. Add a width where it is not the full one. */
+export const controlClass =
+  'h-11 rounded-xl border border-gray-300 bg-clay-surface px-3 text-base font-normal text-gray-900 placeholder:text-gray-500 focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none disabled:bg-gray-50 disabled:text-gray-600 md:text-sm'
+
+/** A list with nothing in it: what is missing and what to do about it. */
+export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="px-5 py-10 sm:px-6">
+      <p className="text-base font-bold text-clay-ink">{title}</p>
+      {children && <p className="mt-1 max-w-prose text-sm leading-relaxed text-clay-muted">{children}</p>}
+    </div>
   )
 }
 
@@ -51,7 +65,7 @@ export function PageHeader({ title, description, actions }: { title: string; des
 
 export function ErrorNotice({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+    <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
       <span>{children}</span>
       {onRetry && (
         <Button size="sm" variant="danger" onClick={onRetry}>
@@ -64,7 +78,7 @@ export function ErrorNotice({ children, onRetry }: { children: ReactNode; onRetr
 
 export function OwnerOnlyNotice({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+    <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
       <LockIcon className="mt-px size-4 shrink-0" />
       <span>{children}</span>
     </div>

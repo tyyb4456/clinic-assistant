@@ -22,9 +22,8 @@ export const SECTION = {
   pilotForm: 'pilot-form',
 } as const
 
-/** Accent tints for clay circles, in the order the sections cycle through them. */
-export const TINTS = ['mint', 'sky', 'peach'] as const
-export type Tint = (typeof TINTS)[number]
+/** Accent tints for clay circles. */
+export type Tint = 'mint' | 'sky' | 'peach'
 
 /** wa.me wants digits only. */
 export function whatsappHref(number: string): string {

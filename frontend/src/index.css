@@ -50,13 +50,9 @@
   --color-clay-emergency-bg: #fde9e4;
   --color-clay-emergency-text: #b42318;
   /* Section washes */
-  --color-clay-safe-from: #eef7f1;
   --color-clay-safe-to: #e3f2ea;
-  --color-clay-cta-from: #c9ead9;
-  --color-clay-cta-to: #d5e7f3;
   --color-clay-cta-text: #2f4744;
   --color-clay-glow-mint: rgb(205 234 220 / 0.7);
-  --color-clay-glow-sky: rgb(214 230 246 / 0.65);
 
   /*
    * Clay = light from above (inner top highlight), a soft inner bottom, then a wide, low outer
@@ -127,13 +123,9 @@
   --color-clay-danger: #ff9e7d;
   --color-clay-emergency-bg: #4a2420;
   --color-clay-emergency-text: #ffb4a6;
-  --color-clay-safe-from: #10241f;
   --color-clay-safe-to: #133029;
-  --color-clay-cta-from: #1f4a3d;
-  --color-clay-cta-to: #1f3a52;
   --color-clay-cta-text: #cfe0da;
   --color-clay-glow-mint: rgb(46 110 90 / 0.35);
-  --color-clay-glow-sky: rgb(40 80 120 / 0.3);
 
   --clay-hi: rgb(255 255 255 / 0.07);
   --clay-hi-soft: rgb(255 255 255 / 0.05);
@@ -163,6 +155,9 @@
   --color-gray-700: #344a46;
   --color-gray-800: #233b37;
   --color-gray-900: #17332f;
+  /* The glass tabs' own greys, in clay */
+  --color-neutral-500: var(--color-clay-muted);
+  --color-neutral-900: var(--color-clay-ink);
   --color-emerald-50: #e3f4ec;
   --color-emerald-200: #b9e2cf;
   --color-emerald-700: #1f6b55;
@@ -184,6 +179,7 @@
   --color-gray-700: #c3d3ce;
   --color-gray-800: #d7e3df;
   --color-gray-900: #e6f0ec;
+  --color-neutral-400: var(--color-clay-muted);
   --color-emerald-50: #1d4236;
   --color-emerald-200: #2f6652;
   --color-emerald-700: #8fdcbb;
@@ -208,6 +204,10 @@
 [data-theme='dark'] #landing, [data-theme='dark'] .clay-scope { color-scheme: dark; }
 /* No light flash past the page edge when a phone bounces the scroll */
 html[data-theme='dark']:has(#landing, .clay-scope) { background: var(--color-clay-canvas); }
+
+/* Text selection and the caret in the clay palette */
+#landing ::selection, .clay-scope ::selection { background: var(--color-clay-mint-strong); color: #123f33; }
+#landing, .clay-scope { caret-color: var(--color-clay-deep); }
 
 html {
   -webkit-tap-highlight-color: transparent;

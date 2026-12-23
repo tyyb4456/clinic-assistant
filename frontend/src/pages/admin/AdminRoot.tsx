@@ -56,10 +56,12 @@ const CLERK_COLORS: Record<Theme, Record<string, string>> = {
 
 function clerkAppearance(theme: Theme) {
   return {
-    variables: { ...CLERK_COLORS[theme], borderRadius: '1rem', fontFamily: 'inherit' },
+    variables: { ...CLERK_COLORS[theme], borderRadius: '0.75rem', fontFamily: 'inherit' },
     elements: {
-      cardBox: 'shadow-clay-xl rounded-[28px]',
-      socialButtonsBlockButton: 'bg-clay-surface shadow-clay ring-1 ring-clay-cream-deep hover:shadow-clay-lg',
+      cardBox: 'shadow-clay-lg rounded-[24px]',
+      formButtonPrimary: 'min-h-11',
+      formFieldInput: 'min-h-11',
+      socialButtonsBlockButton: 'min-h-11 bg-clay-surface ring-1 ring-clay-cream-deep hover:ring-clay-deep',
     },
   }
 }

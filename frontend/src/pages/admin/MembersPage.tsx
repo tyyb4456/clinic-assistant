@@ -5,7 +5,7 @@ import { useMe } from '../../hooks/useAdmin'
 const profileAppearance = {
   elements: {
     rootBox: 'w-full',
-    cardBox: 'w-full max-w-none shadow-none border border-gray-200 rounded-xl',
+    cardBox: 'w-full max-w-none shadow-none border border-gray-200 rounded-[24px]',
   },
 }
 

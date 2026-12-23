@@ -29,7 +29,7 @@ export function Dialog({ open, title, onClose, children, footer }: DialogProps) 
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose() // backdrop click
       }}
-      className="clay-dialog m-auto w-[calc(100%-2rem)] max-w-lg rounded-[28px] bg-clay-cream p-0 text-clay-ink shadow-clay-xl"
+      className="clay-dialog m-auto w-[calc(100%-2rem)] max-w-lg rounded-[24px] bg-clay-cream p-0 text-clay-ink shadow-clay-xl"
     >
       {open && (
         <div className="p-6">

@@ -52,7 +52,7 @@ function Question({ message, text, first, onRetry }: { message: ChatMessage; tex
         <button
           type="button"
           onClick={onRetry}
-          className="mt-1.5 inline-flex min-h-8 items-center gap-1.5 rounded-lg px-1 text-[13px] font-bold text-stamp hover:underline"
+          className="mt-1.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-1 text-start text-sm font-bold text-clay-emergency-text hover:underline"
         >
           <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden="true">
             <circle cx="8" cy="8" r="7" fill="currentColor" />

@@ -7,7 +7,7 @@ import { SECTION } from './site'
 
 const COPY = {
   title: 'Book your free pilot',
-  intro: "Tell us about your clinic. We'll set up the assistant with your documents.",
+  intro: "We'll contact you within 24 hours to collect your documents.",
   fields: {
     clinicName: 'Clinic name',
     name: 'Your name',
@@ -18,9 +18,9 @@ const COPY = {
   optional: 'optional',
   doctorsPlaceholder: 'Choose',
   doctorOptions: ['1', '2-5', '6+'] as DoctorCount[],
-  contactHint: 'For example name@clinic.com or +92 300 1234567',
+  contactHint: 'For example name@clinic.com or +92\u00a0300\u00a01234567',
   submit: 'Book a free pilot',
-  sending: 'Sending...',
+  sending: 'Sending…',
   success: "Thanks! We'll contact you within 24 hours.",
   error: "Your request didn't go through. Check your connection and try again.",
   retry: 'Try again',
@@ -106,7 +106,7 @@ export function PilotForm() {
   }
 
   return (
-    <div id={SECTION.pilotForm} className="scroll-mt-28">
+    <div id={SECTION.pilotForm} className="scroll-mt-24">
       {/* Polite live region: the success card is announced when it replaces the form */}
       <div aria-live="polite">
         <AnimatePresence mode="wait" initial={false}>
@@ -116,7 +116,7 @@ export function PilotForm() {
               initial={reduce ? false : { opacity: 0, scale: 0.94, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               transition={{ type: 'spring', duration: 0.5, bounce: 0.3 }}
-              className="flex flex-col items-center gap-4 rounded-[32px] bg-clay-cream px-6 py-12 text-center shadow-clay-lg"
+              className="flex flex-col items-center gap-4 rounded-3xl bg-clay-cream px-6 py-12 text-center shadow-clay-lg"
             >
               <span className="grid size-16 place-items-center rounded-full bg-clay-mint text-clay-deep shadow-clay" aria-hidden="true">
                 <CheckIcon className="size-8" />
@@ -131,7 +131,7 @@ export function PilotForm() {
               onSubmit={onSubmit}
               exit={{ opacity: 0, transition: { duration: 0.15 } }}
               aria-labelledby="pilot-form-title"
-              className="relative rounded-[32px] bg-clay-cream p-6 shadow-clay-lg sm:p-9"
+              className="relative rounded-3xl bg-clay-cream p-6 shadow-clay-lg sm:p-8"
             >
               <h3 id="pilot-form-title" className="text-2xl font-extrabold tracking-[-0.02em] text-clay-ink">
                 {COPY.title}

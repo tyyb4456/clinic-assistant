@@ -27,7 +27,7 @@ const clerkSwitcherAppearance = {
   elements: {
     rootBox: 'w-full',
     organizationSwitcherTrigger:
-      'w-full justify-between rounded-2xl bg-clay-surface px-3 py-2.5 shadow-clay ring-1 ring-clay-cream-deep hover:shadow-clay-lg',
+      'w-full justify-between rounded-xl bg-clay-surface px-3 py-2.5 ring-1 ring-clay-cream-deep hover:ring-clay-deep',
   },
 }
 
@@ -43,7 +43,7 @@ export function AdminLayout() {
   const closeMenu = () => setMenuOpen(false)
 
   return (
-    <div className="min-h-dvh bg-clay-canvas bg-[radial-gradient(50%_40%_at_100%_0%,var(--color-clay-glow-mint),transparent_70%)] md:flex md:gap-6 md:p-5 lg:p-6">
+    <div className="min-h-dvh bg-clay-canvas md:flex md:gap-6 md:p-5 lg:p-6">
       {/* Phone: top bar */}
       <div className="sticky top-0 z-20 px-3 pt-3 md:hidden">
         <div className="flex h-16 items-center justify-between gap-2 glass-pane glass-rim rounded-full pr-2.5 pl-3">
@@ -66,7 +66,7 @@ export function AdminLayout() {
 
       <aside
         id="admin-nav"
-        className={`${menuOpen ? 'flex' : 'hidden'} fixed inset-x-3 top-[5.25rem] bottom-3 z-10 flex-col overflow-y-auto rounded-[28px] bg-clay-cream shadow-clay-xl md:sticky md:inset-auto md:top-5 md:flex md:h-[calc(100dvh-2.5rem)] md:w-64 md:shrink-0 md:rounded-[32px] md:shadow-clay-lg lg:top-6 lg:h-[calc(100dvh-3rem)]`}
+        className={`${menuOpen ? 'flex' : 'hidden'} fixed inset-x-3 top-[5.25rem] bottom-3 z-10 flex-col overflow-y-auto rounded-[24px] bg-clay-cream shadow-clay-xl md:sticky md:inset-auto md:top-5 md:flex md:h-[calc(100dvh-2.5rem)] md:w-64 md:shrink-0 md:rounded-[24px] md:shadow-clay lg:top-6 lg:h-[calc(100dvh-3rem)]`}
       >
         <div className="hidden px-5 pt-6 pb-5 md:block">
           <Brand />
@@ -95,7 +95,7 @@ export function AdminLayout() {
               href={`/c/${me.data.clinic.slug}`}
               target="_blank"
               rel="noreferrer"
-              className="mb-2 flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-semibold text-clay-muted transition-[background-color,color,box-shadow] duration-150 hover:bg-clay-surface hover:text-clay-ink hover:shadow-clay"
+              className="mb-2 flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-clay-muted transition-colors duration-150 hover:bg-clay-surface hover:text-clay-ink"
             >
               <ChatIcon className="size-5" />
               <span className="flex-1">Patient chat</span>
@@ -155,8 +155,8 @@ function NavItemLink({ item, badge, onNavigate }: { item: NavItem; badge: number
       to={item.to}
       onClick={onNavigate}
       className={({ isActive }) =>
-        `flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-semibold transition-[background-color,color,box-shadow] duration-150 ${
-          isActive ? 'bg-clay-mint text-clay-deep shadow-clay' : 'text-clay-ink hover:bg-clay-surface hover:shadow-clay'
+        `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors duration-150 ${
+          isActive ? 'bg-clay-mint text-clay-deep' : 'text-clay-ink hover:bg-clay-surface'
         }`
       }
     >

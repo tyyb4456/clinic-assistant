@@ -54,7 +54,7 @@ export function EvalCategoryBars({ groups, metric, run, compare, view }: Props) 
                   const summary = s.groups[g.key]
                   return (
                     <td key={i} className="py-2 pr-4 text-right text-gray-800 tabular-nums">
-                      {pct(summary?.[metric])} <span className="text-xs text-gray-400">{countNote(summary, metric)}</span>
+                      {pct(summary?.[metric])} <span className="text-xs text-gray-500">{countNote(summary, metric)}</span>
                     </td>
                   )
                 })}
@@ -108,7 +108,7 @@ function Bar({ value, note, className, name }: { value: number | null; note: str
         )}
       </div>
       <span className="w-20 shrink-0 text-xs text-gray-700 tabular-nums">
-        {value == null ? '–' : pct(value)} <span className="text-gray-400">{note}</span>
+        {value == null ? '–' : pct(value)} <span className="text-gray-500">{note}</span>
       </span>
     </div>
   )
