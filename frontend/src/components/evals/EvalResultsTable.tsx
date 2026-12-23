@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { EVAL_CATEGORIES, type EvalCategory, type EvalResult } from '../../api/admin'
+import { EmptyState, controlClass } from '../admin/ui'
 import { ARABIC_SCRIPT, BEHAVIOR_LABEL, LANGUAGE_LABEL, seconds } from './format'
 
 interface Props {
@@ -62,7 +63,7 @@ export function EvalResultsTable({ results, runLabel, compare }: Props) {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as EvalCategory | 'all')}
-            className="h-8 rounded-xl border border-gray-300 bg-clay-surface px-2 text-sm focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
+            className={controlClass}
           >
             <option value="all">All ({results.length})</option>
             {EVAL_CATEGORIES.filter((c) => counts.has(c.value)).map((c) => (
@@ -78,11 +79,11 @@ export function EvalResultsTable({ results, runLabel, compare }: Props) {
       </div>
 
       {shown.length === 0 ? (
-        <p className="px-5 py-10 text-center text-sm text-gray-500">No questions match these filters.</p>
+        <EmptyState title="No questions match these filters">Choose another category or untick a filter.</EmptyState>
       ) : (
         <div className="relative overflow-x-auto">
           <table className="w-full min-w-[44rem] text-left text-sm">
-            <thead className="text-xs text-gray-500">
+            <thead className="text-sm text-gray-600">
               <tr className="border-b border-gray-100">
                 <th scope="col" className="py-2 pr-3 pl-5 font-medium">
                   Question
@@ -131,7 +132,7 @@ export function EvalResultsTable({ results, runLabel, compare }: Props) {
                           </span>
                         </button>
                         <span className="mt-0.5 block text-xs text-gray-500">
-                          {CATEGORY_LABEL[r.category] ?? r.category} · {LANGUAGE_LABEL[r.language] ?? r.language} ·{' '}
+                          {CATEGORY_LABEL[r.category] ?? r.category}, {LANGUAGE_LABEL[r.language] ?? r.language}{' '}
                           <code className="text-[11px]">{r.key}</code>
                         </span>
                       </td>
@@ -140,11 +141,11 @@ export function EvalResultsTable({ results, runLabel, compare }: Props) {
                         <Outcome result={r} />
                       </td>
                       {compare && (
-                        <td className="px-3 py-3">{b ? <Outcome result={b} /> : <span className="text-xs text-gray-400">Not in this run</span>}</td>
+                        <td className="px-3 py-3">{b ? <Outcome result={b} /> : <span className="text-xs text-gray-500">Not in this run</span>}</td>
                       )}
                       <td className="py-3 pr-5 pl-3 text-right whitespace-nowrap text-gray-600 tabular-nums">
                         {seconds(r.latency_ms)}
-                        {compare && b && <span className="block text-xs text-gray-400">{seconds(b.latency_ms)}</span>}
+                        {compare && b && <span className="block text-xs text-gray-500">{seconds(b.latency_ms)}</span>}
                       </td>
                     </tr>
                     {expanded && (
@@ -171,7 +172,7 @@ function Outcome({ result: r }: { result: EvalResult }) {
   if (r.error) {
     return (
       <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
-        ! Error
+        Error
       </span>
     )
   }
@@ -183,14 +184,16 @@ function Outcome({ result: r }: { result: EvalResult }) {
           ok ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'
         }`}
       >
-        <span aria-hidden>{ok ? '✓' : '✗'}</span>
+        <svg viewBox="0 0 12 12" className="size-3" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path d={ok ? 'm2.5 6.5 2.5 2.5 4.5-6' : 'm3 3 6 6m0-6-6 6'} />
+        </svg>
         <span className="sr-only">{ok ? 'Correct:' : 'Wrong:'}</span>
         {r.actual_behavior ? BEHAVIOR_LABEL[r.actual_behavior] : '–'}
       </span>
       {(r.answer_score != null || r.citation_hit != null) && (
         <span className="text-xs whitespace-nowrap text-gray-500 tabular-nums">
           {r.answer_score != null && <>Score {r.answer_score.toFixed(1)}</>}
-          {r.answer_score != null && r.citation_hit != null && ' · '}
+          {r.answer_score != null && r.citation_hit != null && ', '}
           {r.citation_hit != null && (r.citation_hit ? 'cited' : 'not cited')}
         </span>
       )}
@@ -237,7 +240,7 @@ function Field({ title, children }: { title: string; children: ReactNode }) {
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <label className="flex items-center gap-2 text-sm text-gray-700">
+    <label className="flex min-h-11 items-center gap-2 text-sm text-gray-700">
       <input
         type="checkbox"
         checked={checked}

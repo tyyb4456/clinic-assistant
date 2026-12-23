@@ -6,7 +6,7 @@ import { SITE } from '../../components/landing/site'
 
 function AuthShell({ children }: { children: ReactNode }) {
   return (
-    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-clay-canvas bg-[radial-gradient(55%_45%_at_85%_10%,var(--color-clay-glow-mint),transparent_70%),radial-gradient(45%_40%_at_5%_95%,var(--color-clay-glow-sky),transparent_70%)] p-4">
+    <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 bg-clay-canvas p-4">
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>

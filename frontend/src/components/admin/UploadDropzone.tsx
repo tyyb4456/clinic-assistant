@@ -70,7 +70,7 @@ export function UploadDropzone({ onFile, disabled = false, compact = false }: Pr
         } ${disabled ? 'opacity-60' : ''}`}
       >
         <span
-          className={`flex size-10 items-center justify-center rounded-full ${dragging ? 'bg-clay-mint text-clay-deep' : 'bg-gray-100 text-gray-500'}`}
+          className={`flex size-10 items-center justify-center rounded-full ${dragging ? 'bg-clay-mint text-clay-deep' : 'bg-gray-100 text-gray-600'}`}
         >
           <UploadIcon />
         </span>
@@ -80,14 +80,14 @@ export function UploadDropzone({ onFile, disabled = false, compact = false }: Pr
             disabled={disabled}
             onClick={() => inputRef.current?.click()}
             aria-describedby={hintId}
-            className="font-semibold text-chat-header underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-header disabled:cursor-not-allowed"
+            className="min-h-11 font-semibold text-chat-header underline underline-offset-4 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-chat-header disabled:cursor-not-allowed"
           >
             Choose a file
           </button>{' '}
           or drag it here
         </div>
         <p id={hintId} className="text-xs text-gray-500">
-          {compact ? `PDF, Word or text · up to ${MAX_UPLOAD_MB} MB` : `PDF, Word (.docx) or text, up to ${MAX_UPLOAD_MB} MB. Fee lists, doctor timings, test preparation, policies.`}
+          {compact ? `PDF, Word or text, up to ${MAX_UPLOAD_MB} MB` : `PDF, Word (.docx) or text, up to ${MAX_UPLOAD_MB} MB. Fee lists, doctor timings, test preparation, policies.`}
         </p>
         <input
           ref={inputRef}

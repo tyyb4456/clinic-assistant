@@ -42,7 +42,7 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     disclaimer: "This chat can't give medical advice. In an emergency, go to the nearest hospital.",
     subtitle: "Answers from the clinic's documents",
     working: 'Looking it up…',
-    callShort: 'Call',
+    callShort: 'Call clinic',
     sending: 'Sending…',
     quickReplies: [
       { label: 'Doctor timings', message: 'What are the doctor timings?' },
@@ -77,7 +77,7 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     disclaimer: 'یہ چیٹ طبی مشورہ نہیں دے سکتی۔ ایمرجنسی میں قریبی ہسپتال جائیں۔',
     subtitle: 'جواب کلینک کی دستاویزات سے',
     working: 'دیکھا جا رہا ہے…',
-    callShort: 'کال کریں',
+    callShort: 'کلینک کو کال کریں',
     sending: 'بھیجا جا رہا ہے…',
     quickReplies: [
       { label: 'ڈاکٹر کے اوقات', message: 'ڈاکٹر کے اوقات کیا ہیں؟' },
@@ -112,7 +112,7 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     disclaimer: 'Yeh chat medical mashwara nahi de sakti. Emergency mein qareebi hospital jayen.',
     subtitle: 'Jawab clinic ke documents se',
     working: 'Dekha ja raha hai…',
-    callShort: 'Call karein',
+    callShort: 'Clinic ko call karein',
     sending: 'Bheja ja raha hai…',
     quickReplies: [
       { label: 'Doctor timings', message: 'Doctor ki timings kya hain?' },

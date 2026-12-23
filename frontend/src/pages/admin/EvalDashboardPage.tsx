@@ -3,7 +3,8 @@ import { EVAL_CATEGORIES, LANGUAGES, type EvalRun } from '../../api/admin'
 import { ConfirmDialog } from '../../components/admin/Dialog'
 import { formatWhen } from '../../components/admin/format'
 import { Spinner } from '../../components/admin/PageSpinner'
-import { Button, Card, ErrorNotice, PageHeader } from '../../components/admin/ui'
+import { Segmented } from '../../components/admin/Segmented'
+import { Button, Card, ErrorNotice, PageHeader, controlClass } from '../../components/admin/ui'
 import { EvalCategoryBars } from '../../components/evals/EvalCategoryBars'
 import { BAR_METRICS, type BarMetric } from '../../components/evals/format'
 import { EvalResultsTable } from '../../components/evals/EvalResultsTable'
@@ -129,7 +130,7 @@ export function EvalDashboardPage() {
 
             <Card>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-gray-100 px-5 py-3">
-                <h2 className="mr-auto text-sm font-semibold text-gray-900">
+                <h2 className="mr-auto text-base font-bold text-gray-900">
                   By {groupBy}
                 </h2>
                 <Segmented
@@ -168,7 +169,7 @@ export function EvalDashboardPage() {
             </Card>
 
             <Card>
-              <h2 className="border-b border-gray-100 px-5 py-3 text-sm font-semibold text-gray-900">Questions</h2>
+              <h2 className="border-b border-gray-100 px-5 py-3 text-base font-bold text-gray-900">Questions</h2>
               <EvalResultsTable
                 results={selected.results}
                 runLabel={selected.label}
@@ -222,12 +223,12 @@ function RunSelect({
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="h-9 max-w-xs rounded-xl border border-gray-300 bg-clay-surface px-2.5 text-sm font-normal text-gray-900 focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
+        className={`${controlClass} max-w-xs`}
       >
         {allowNone && <option value="">Nothing</option>}
         {runs.map((r) => (
           <option key={r.id} value={r.id}>
-            {r.label} · {formatWhen(r.started_at)}
+            {r.label}, {formatWhen(r.started_at)}
           </option>
         ))}
       </select>
@@ -251,41 +252,10 @@ function RunMeta({ run }: { run: EvalRun }) {
           {isEvalRunning(run) ? 'Running' : 'Stopped before it finished'}: {run.summary.total} questions so far
         </span>
       )}
-      {' · '}English rewrite {config.english_rewrite === false ? 'off' : 'on'}
-      {config.top_k != null && <> · top {config.top_k} chunks</>}
-      {config.model && <> · model {config.model}</>}
-      {config.judge_model && <> · judge {config.judge_model}</>}
+      {', '}English rewrite {config.english_rewrite === false ? 'off' : 'on'}
+      {config.top_k != null && <>, top {config.top_k} chunks</>}
+      {config.model && <>, model {config.model}</>}
+      {config.judge_model && <>, judge {config.judge_model}</>}
     </p>
-  )
-}
-
-function Segmented<T extends string>({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string
-  value: T
-  onChange: (v: T) => void
-  options: { value: T; label: string }[]
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl bg-gray-100 p-0.5">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-            value === o.value ? 'bg-clay-surface text-gray-900 shadow-clay' : 'text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
   )
 }

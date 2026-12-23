@@ -11,15 +11,13 @@ export function HeroVisual() {
 
 function SingleVisual() {
   return (
-    <div className="clay-float" style={floatStyle(5, 0, -12)}>
-      <img
-        {...HERO_IMAGE}
-        fetchPriority="high"
-        decoding="async"
-        className="edge-fade h-auto w-full select-none"
-        draggable={false}
-      />
-    </div>
+    <img
+      {...HERO_IMAGE}
+      fetchPriority="high"
+      decoding="async"
+      className="edge-fade h-auto w-full select-none"
+      draggable={false}
+    />
   )
 }
 

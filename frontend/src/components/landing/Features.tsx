@@ -1,62 +1,82 @@
-import { m } from 'framer-motion'
-import { FeatureCard, type Feature } from './FeatureCard'
-import { inView, stagger } from './motion'
+import { FeatureItem, FeaturePanel, type Feature } from './FeatureCard'
+import { DocumentIcon, HandoffIcon } from './icons'
 import { SectionHeading } from './SectionHeading'
-import { SECTION, TINTS } from './site'
+import { SECTION } from './site'
 
 const COPY = {
-  badge: 'Features',
-  title: "Everything a front desk needs, nothing it shouldn't do.",
-  subtitle: 'Accurate, safe and easy to keep up to date.',
+  title: 'What it does at your front desk',
 }
 
 /** Icons are cut from assets-src/features/*.jpeg by scripts/landing-images.py. */
-const FEATURES: Feature[] = [
-  { icon: '/features/sources.webp', title: 'Answers with sources', text: 'Every answer names the document it came from, with the page number for PDFs.' },
-  { icon: '/features/languages.webp', title: 'English + Urdu', text: 'Understands English, Urdu and Roman Urdu questions.' },
-  { icon: '/features/handoff.webp', title: 'Safe handoff', text: 'Medical questions are left to your staff, emergencies sent to urgent care, and your team gets an email alert.' },
+const SOURCES: Feature = {
+  icon: '/features/sources.webp',
+  title: 'Answers with sources',
+  text: 'Every answer names the document it came from, with the page number for PDFs.',
+}
+const LANGUAGES: Feature = {
+  icon: '/features/languages.webp',
+  title: 'English and Urdu',
+  text: 'Patients write the way they talk: English, Urdu or Roman Urdu.',
+}
+const HANDOFF: Feature = {
+  icon: '/features/handoff.webp',
+  title: 'Safe handoff',
+  text: 'Medical questions are left to your staff, emergencies sent to urgent care, and your team gets an email alert.',
+}
+const MORE: Feature[] = [
   { icon: '/features/updates.webp', title: 'Instant updates', text: 'Upload a new fee list and answers change right away.' },
   { icon: '/features/unanswered.webp', title: 'Unanswered questions log', text: "See what patients ask that your documents don't cover." },
   { icon: '/features/quality.webp', title: 'Quality dashboard', text: 'Accuracy, speed and cost, tracked on every update.' },
 ]
 
-/** 'cards': each card has its own icon. 'single': the whole 3x2 illustration above text-only cards. */
-const MODE: 'cards' | 'single' = 'cards'
-
-const SINGLE_IMAGE = {
-  src: '/features.webp',
-  alt: 'Six clay icons: a document with a magnifier, speech bubbles with a globe, a shield with a heart, a refreshing document, an inbox with a question mark and a rising bar chart',
-  width: 1344,
-  height: 756,
-}
+/** Documents of the demo clinic, shown the way the chat shows them. */
+const CITED = [
+  { title: 'Fee Schedule', page: 'p. 1' },
+  { title: 'Doctor Timings', page: 'p. 1' },
+]
 
 export function Features() {
-  const single = (MODE as string) === 'single'
-
   return (
-    <section id={SECTION.features} aria-labelledby="features-title" className="scroll-mt-28 bg-clay-canvas-alt py-24 sm:py-32">
+    <section id={SECTION.features} aria-labelledby="features-title" className="scroll-mt-24 bg-clay-canvas-alt py-20 sm:py-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <SectionHeading id="features-title" badge={COPY.badge} title={COPY.title} subtitle={COPY.subtitle} />
+        <SectionHeading id="features-title" title={COPY.title} />
 
-        {single && (
-          <img {...SINGLE_IMAGE} loading="lazy" decoding="async" className="edge-fade mx-auto mt-12 h-auto w-full max-w-4xl" />
-        )}
+        <ul className="mt-10 grid gap-4 sm:gap-5 lg:grid-cols-[5fr_6fr]">
+          <FeaturePanel feature={SOURCES} tint="bg-clay-mint" large>
+            <p className="mt-5 flex flex-wrap gap-2">
+              {CITED.map((doc) => (
+                <span key={doc.title} className="inline-flex items-center gap-1.5 rounded-lg bg-clay-surface px-2.5 py-1.5 text-sm text-clay-ink">
+                  <DocumentIcon className="size-4 text-clay-muted" />
+                  <span className="font-bold">{doc.title}</span>
+                  <span className="text-clay-muted">{doc.page}</span>
+                </span>
+              ))}
+            </p>
+          </FeaturePanel>
 
-        <m.ul
-          {...inView}
-          variants={stagger(0.12)}
-          className="mt-14 grid gap-4 sm:mt-16 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3"
-        >
-          {FEATURES.map((feature, index) => (
-            <FeatureCard
-              key={feature.title}
-              feature={feature}
-              index={index}
-              tint={TINTS[index % TINTS.length]}
-              showIcon={!single}
-            />
+          <FeaturePanel feature={LANGUAGES} tint="bg-clay-sky">
+            <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 font-bold text-clay-on-sky">
+              <span>What is the fee?</span>
+              <span lang="ur" dir="rtl" className="font-urdu leading-[2.2] font-normal">
+                فیس کتنی ہے؟
+              </span>
+              <span lang="ur-Latn">Fees kitni hai?</span>
+            </p>
+          </FeaturePanel>
+
+          <FeaturePanel feature={HANDOFF} tint="bg-clay-peach">
+            <p className="mt-4 inline-flex items-center gap-2 font-bold text-clay-on-peach">
+              <HandoffIcon className="size-5" />
+              Staff alerted by email
+            </p>
+          </FeaturePanel>
+        </ul>
+
+        <ul className="mt-12 grid gap-8 md:grid-cols-3 md:gap-10">
+          {MORE.map((feature) => (
+            <FeatureItem key={feature.title} feature={feature} />
           ))}
-        </m.ul>
+        </ul>
       </div>
     </section>
   )

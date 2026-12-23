@@ -1,7 +1,4 @@
-import { m, useReducedMotion, type Variants } from 'framer-motion'
-import { useState } from 'react'
-import type { Tint } from './site'
-import { EASE_OUT, floatStyle } from './motion'
+import type { ReactNode } from 'react'
 
 export interface Feature {
   icon: string
@@ -9,64 +6,47 @@ export interface Feature {
   text: string
 }
 
-const TINT_BG: Record<Tint, string> = {
-  mint: 'bg-clay-mint',
-  sky: 'bg-clay-sky',
-  peach: 'bg-clay-peach',
-}
-
-const card: Variants = {
-  hidden: { opacity: 0, y: 18 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE_OUT } },
-  hover: { y: -8, transition: { duration: 0.2, ease: EASE_OUT } },
-}
-
-const iconTilt: Variants = {
-  show: { rotate: 0, scale: 1 },
-  hover: { rotate: -6, scale: 1.08, transition: { type: 'spring', duration: 0.4, bounce: 0.35 } },
-}
-
-/** Mobile: icon left, text right. sm and up: icon on top. `index` sets the tint and the float timing. */
-export function FeatureCard({ feature, index, tint, showIcon }: { feature: Feature; index: number; tint: Tint; showIcon: boolean }) {
-  const reduce = useReducedMotion()
-  const [missing, setMissing] = useState(false)
-
+function FeatureIcon({ src, className }: { src: string; className: string }) {
   return (
-    <m.li
-      variants={card}
-      whileHover={reduce ? undefined : 'hover'}
-      className="flex h-full items-start gap-4 rounded-[30px] bg-clay-cream p-5 shadow-clay transition-shadow duration-200 hover:shadow-clay-xl sm:flex-col sm:gap-0 sm:p-7"
-    >
-      {showIcon && (
-        <m.div
-          variants={reduce ? undefined : iconTilt}
-          className={`grid size-[72px] shrink-0 place-items-center rounded-[22px] shadow-clay sm:size-24 sm:rounded-[28px] ${TINT_BG[tint]}`}
-        >
-          {missing ? (
-            // Placeholder that keeps the card's shape if an icon file is missing
-            <span className="text-xl font-extrabold text-clay-ink/70" aria-hidden="true">
-              {index + 1}
-            </span>
-          ) : (
-            <img
-              src={feature.icon}
-              alt=""
-              width={256}
-              height={256}
-              loading="lazy"
-              decoding="async"
-              onError={() => setMissing(true)}
-              className="clay-float size-[94%] select-none"
-              style={floatStyle(4.5 + (index % 3) * 0.8, index * 0.55, -5)}
-              draggable={false}
-            />
-          )}
-        </m.div>
-      )}
-      <div className={showIcon ? 'sm:mt-6' : ''}>
-        <h3 className="text-lg font-extrabold tracking-[-0.01em] text-clay-ink sm:text-xl">{feature.title}</h3>
-        <p className="mt-1.5 leading-relaxed text-pretty text-clay-muted sm:mt-2">{feature.text}</p>
+    <img
+      src={src}
+      alt=""
+      width={256}
+      height={256}
+      loading="lazy"
+      decoding="async"
+      draggable={false}
+      className={`shrink-0 select-none ${className}`}
+    />
+  )
+}
+
+/** One of the three main features: a flat tinted panel, with an example of the feature itself in `children`. */
+export function FeaturePanel({ feature, tint, large = false, children }: { feature: Feature; tint: string; large?: boolean; children?: ReactNode }) {
+  return (
+    <li className={`flex rounded-3xl p-6 sm:p-8 ${tint} ${large ? 'flex-col lg:row-span-2' : 'flex-col-reverse justify-end gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8'}`}>
+      {large && <FeatureIcon src={feature.icon} className="size-28 sm:size-40" />}
+      <div className={large ? 'mt-6 lg:mt-auto lg:pt-8' : 'min-w-0 flex-1'}>
+        <h3 className={`font-extrabold tracking-[-0.015em] text-clay-ink ${large ? 'text-2xl sm:text-[28px]' : 'text-xl sm:text-2xl'}`}>
+          {feature.title}
+        </h3>
+        <p className={`mt-2 max-w-md leading-relaxed text-pretty text-clay-ink/85 ${large ? 'text-[17px]' : ''}`}>{feature.text}</p>
+        {children}
       </div>
-    </m.li>
+      {!large && <FeatureIcon src={feature.icon} className="size-24 sm:size-32" />}
+    </li>
+  )
+}
+
+/** A supporting feature: icon and text on the page itself, no card. */
+export function FeatureItem({ feature }: { feature: Feature }) {
+  return (
+    <li className="flex items-start gap-4">
+      <FeatureIcon src={feature.icon} className="size-16" />
+      <div>
+        <h3 className="text-lg font-extrabold tracking-[-0.01em] text-clay-ink">{feature.title}</h3>
+        <p className="mt-1 leading-relaxed text-pretty text-clay-muted">{feature.text}</p>
+      </div>
+    </li>
   )
 }

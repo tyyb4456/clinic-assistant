@@ -4,7 +4,7 @@ import { ConfirmDialog, Dialog } from '../../components/admin/Dialog'
 import { DocumentTable } from '../../components/admin/DocumentTable'
 import { Spinner } from '../../components/admin/PageSpinner'
 import { UploadDropzone } from '../../components/admin/UploadDropzone'
-import { Button, Card, ErrorNotice, PageHeader } from '../../components/admin/ui'
+import { Button, Card, EmptyState, ErrorNotice, PageHeader, controlClass } from '../../components/admin/ui'
 import {
   isInProgress,
   useDeleteDocument,
@@ -63,7 +63,7 @@ export function DocumentsPage() {
             }`}
           >
             <span>{notice.text}</span>
-            <button type="button" onClick={() => setNotice(null)} className="text-xs font-medium underline underline-offset-2">
+            <button type="button" onClick={() => setNotice(null)} className="-my-3 min-h-11 shrink-0 px-1 text-sm font-semibold underline underline-offset-2">
               Dismiss
             </button>
           </div>
@@ -72,7 +72,7 @@ export function DocumentsPage() {
 
         <Card>
           <div className="flex items-center justify-between border-b border-gray-100 px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-gray-900">
+            <h2 className="text-base font-bold text-gray-900">
               Active documents
               {documents.data && <span className="ml-1.5 font-normal text-gray-500">({documents.data.length})</span>}
             </h2>
@@ -92,9 +92,10 @@ export function DocumentsPage() {
               <ErrorNotice onRetry={() => documents.refetch()}>Couldn't load documents: {documents.error.message}</ErrorNotice>
             </div>
           ) : documents.data.length === 0 ? (
-            <p className="px-5 py-10 text-center text-sm text-gray-500">
-              No documents yet. Upload the clinic's fee list, doctor timings or policies to start answering patients.
-            </p>
+            <EmptyState title="No documents yet">
+              Upload the clinic's fee list, doctor timings or policies above. The assistant can answer patients as soon as the
+              first one is ready.
+            </EmptyState>
           ) : (
             <DocumentTable
               documents={documents.data}
@@ -214,7 +215,7 @@ function UploadPanel({ onUploaded }: { onUploaded: (result: UploadResponse) => v
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={200}
-            className="h-9 rounded-xl border border-gray-300 px-3 font-normal focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
+            className={controlClass}
           />
         </label>
         <label htmlFor={categoryId} className="flex flex-col gap-1.5 text-sm font-medium text-gray-800">
@@ -223,7 +224,7 @@ function UploadPanel({ onUploaded }: { onUploaded: (result: UploadResponse) => v
             id={categoryId}
             value={category}
             onChange={(e) => setCategory(e.target.value as Category)}
-            className="h-9 rounded-xl border border-gray-300 bg-clay-surface px-2.5 font-normal focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
+            className={controlClass}
           >
             {CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
@@ -270,7 +271,7 @@ function ReplaceDialog({
         is ready, then it is switched over at once.
       </p>
       {replace.isPending ? (
-        <div className="flex items-center gap-3 rounded-[22px] bg-clay-cream px-4 py-6 shadow-clay text-sm text-gray-600">
+        <div className="flex items-center gap-3 rounded-xl bg-gray-50 px-4 py-6 text-sm text-gray-600">
           <Spinner /> Uploading…
         </div>
       ) : (

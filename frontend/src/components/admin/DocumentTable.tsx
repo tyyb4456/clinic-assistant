@@ -54,7 +54,7 @@ export function DocumentTable({ documents, onReplace, onDelete, onRetry, busyId 
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-gray-200 text-xs font-medium tracking-wide text-gray-500 uppercase">
+        <thead className="border-b border-gray-200 text-sm text-gray-600">
           <tr>
             <th scope="col" className="py-3 pr-3 pl-5 font-medium">Document</th>
             <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">Category</th>
@@ -75,8 +75,8 @@ export function DocumentTable({ documents, onReplace, onDelete, onRetry, busyId 
                   <div className="font-medium text-gray-900">{doc.title}</div>
                   <div className="mt-0.5 text-xs text-gray-500">
                     {doc.original_filename}
-                    {doc.version > 1 && <> · version {doc.version}</>}
-                    {doc.status === 'ready' && <> · {doc.chunk_count} {doc.chunk_count === 1 ? 'section' : 'sections'}</>}
+                    {doc.version > 1 && <>, version {doc.version}</>}
+                    {doc.status === 'ready' && <>, {doc.chunk_count} {doc.chunk_count === 1 ? 'section' : 'sections'}</>}
                   </div>
                   {doc.status === 'failed' && doc.error_message && (
                     <p className="mt-1.5 text-xs text-red-700">{doc.error_message}</p>
@@ -89,7 +89,7 @@ export function DocumentTable({ documents, onReplace, onDelete, onRetry, busyId 
                 </td>
                 <td className="hidden px-3 py-3.5 whitespace-nowrap text-gray-600 md:table-cell">{formatWhen(doc.created_at)}</td>
                 <td className="py-3 pr-5 pl-3">
-                  <div className="flex justify-end gap-2">
+                  <div className="flex flex-col items-end justify-end gap-2 sm:flex-row sm:items-start">
                     {doc.status === 'failed' && (
                       <Button size="sm" onClick={() => onRetry(doc)} disabled={busy}>
                         Retry

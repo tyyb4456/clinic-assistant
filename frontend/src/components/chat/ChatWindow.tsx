@@ -12,7 +12,7 @@ interface Props {
   clinicName: string
   handoffContact: string | null
   onRetry: (key: string) => void
-  children?: ReactNode // shown under the welcome note (quick replies)
+  children?: ReactNode // the welcome note
 }
 
 const STICK_DISTANCE_PX = 80
@@ -22,6 +22,7 @@ export function ChatWindow({ messages, waiting, language, clinicName, handoffCon
   const scroller = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
+  const lastTop = useRef(0)
 
   const toBottom = () => {
     const el = scroller.current
@@ -41,22 +42,29 @@ export function ChatWindow({ messages, waiting, language, clinicName, handoffCon
     const observer = new ResizeObserver(() => {
       if (stick.current) toBottom()
     })
-    if (content.current) observer.observe(content.current)
+    // border-box: the thread's end padding follows the dock's height, and a padding change alone
+    // does not touch the content box. Without it the newest message can stay under the dock.
+    if (content.current) observer.observe(content.current, { box: 'border-box' })
     if (scroller.current) observer.observe(scroller.current)
     return () => observer.disconnect()
   }, [])
 
   const onScroll = () => {
     const el = scroller.current
-    if (el) stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_DISTANCE_PX
+    if (!el) return
+    const nearEnd = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_DISTANCE_PX
+    // Only the patient scrolling up lets go of the end. The thread also gets longer by itself (a new
+    // line, a taller dock) between our scroll and its event, and that must not count as leaving it.
+    if (nearEnd) stick.current = true
+    else if (el.scrollTop < lastTop.current) stick.current = false
+    lastTop.current = el.scrollTop
   }
 
   return (
     <div
       ref={scroller}
       onScroll={onScroll}
-      // A soft mint and sky glow along the bottom, under the frosted dock, so its glass reads as glass
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[radial-gradient(55%_38%_at_100%_100%,var(--color-clay-glow-mint),transparent_70%),radial-gradient(45%_32%_at_0%_100%,var(--color-clay-glow-sky),transparent_70%)]"
+      className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
       role="log"
       aria-live="polite"
       aria-relevant="additions"

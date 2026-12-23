@@ -42,7 +42,7 @@ export function UnansweredList({ questions, canEdit, busyId, onResolve, onIgnore
               >
                 {q.sample_question}
               </p>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-gray-500">
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
                 <span
                   title={reason.hint}
                   className={`rounded-full px-2 py-0.5 font-medium ${
@@ -52,13 +52,9 @@ export function UnansweredList({ questions, canEdit, busyId, onResolve, onIgnore
                   {reason.label}
                 </span>
                 {q.language && <span>{LANGUAGE[q.language] ?? q.language}</span>}
-                <span aria-hidden>·</span>
                 <span>Last asked {formatWhen(q.last_asked_at)}</span>
                 {q.occurrences > 1 && (
-                  <>
-                    <span aria-hidden>·</span>
-                    <span>first {formatWhen(q.first_asked_at)}</span>
-                  </>
+                  <span>First asked {formatWhen(q.first_asked_at)}</span>
                 )}
               </div>
               {q.status === 'resolved' && (

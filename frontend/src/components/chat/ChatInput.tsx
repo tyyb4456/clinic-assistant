@@ -69,7 +69,7 @@ export function ChatInput({ placeholder, disclaimer, disabled, onSend }: Props) 
       </div>
         {length > MAX_LENGTH - 100 && (
           <span
-            className={`absolute -top-6 end-16 text-xs ${length > MAX_LENGTH ? 'font-bold text-stamp' : 'text-clay-muted'}`}
+            className={`absolute -top-6 end-16 text-xs ${length > MAX_LENGTH ? 'font-bold text-clay-emergency-text' : 'text-clay-muted'}`}
           >
             {length}/{MAX_LENGTH}
           </span>

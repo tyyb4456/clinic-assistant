@@ -2,18 +2,20 @@ import { useId, useState } from 'react'
 import type { UnansweredQuestion, UnansweredStatus } from '../../api/admin'
 import { Dialog } from '../../components/admin/Dialog'
 import { Spinner } from '../../components/admin/PageSpinner'
+import { Segmented } from '../../components/admin/Segmented'
 import { UnansweredList } from '../../components/admin/UnansweredList'
-import { Button, Card, ErrorNotice, OwnerOnlyNotice, PageHeader } from '../../components/admin/ui'
+import { Button, Card, EmptyState, ErrorNotice, OwnerOnlyNotice, PageHeader, controlClass } from '../../components/admin/ui'
 import { useDocuments, useMe, useSetUnansweredStatus, useUnanswered } from '../../hooks/useAdmin'
 
-const TABS: { value: UnansweredStatus; label: string; empty: string }[] = [
+const TABS: { value: UnansweredStatus; label: string; emptyTitle: string; empty?: string }[] = [
   {
     value: 'open',
     label: 'Open',
-    empty: "Nothing open. When patients ask something the documents don't cover, it shows up here.",
+    emptyTitle: 'Nothing to answer',
+    empty: "When patients ask something the documents don't cover, it shows up here.",
   },
-  { value: 'resolved', label: 'Resolved', empty: 'No resolved questions yet.' },
-  { value: 'ignored', label: 'Ignored', empty: 'No ignored questions.' },
+  { value: 'resolved', label: 'Resolved', emptyTitle: 'No resolved questions yet' },
+  { value: 'ignored', label: 'Ignored', emptyTitle: 'No ignored questions' },
 ]
 
 /** `/admin/unanswered`: what patients ask that the documents don't answer. */
@@ -50,22 +52,7 @@ export function UnansweredPage() {
           <OwnerOnlyNotice>Only the clinic owner can mark questions as resolved or ignored.</OwnerOnlyNotice>
         )}
 
-        <div role="tablist" aria-label="Status" className="inline-flex self-start rounded-xl bg-gray-200/70 p-1">
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.value}
-              onClick={() => setTab(t.value)}
-              className={`rounded-md px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                tab === t.value ? 'bg-clay-surface text-gray-900 shadow-clay' : 'text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <Segmented label="Status" value={tab} onChange={setTab} options={TABS} />
 
         {error && <ErrorNotice>{error}</ErrorNotice>}
 
@@ -79,7 +66,7 @@ export function UnansweredPage() {
               <ErrorNotice onRetry={() => questions.refetch()}>Couldn't load questions: {questions.error.message}</ErrorNotice>
             </div>
           ) : questions.data.length === 0 ? (
-            <p className="px-5 py-10 text-center text-sm text-gray-500">{current.empty}</p>
+            <EmptyState title={current.emptyTitle}>{current.empty}</EmptyState>
           ) : (
             <UnansweredList
               questions={questions.data}
@@ -156,7 +143,7 @@ function ResolveDialog({
           id={selectId}
           value={documentId}
           onChange={(e) => setDocumentId(e.target.value)}
-          className="h-9 rounded-xl border border-gray-300 bg-clay-surface px-2.5 font-normal focus:border-chat-header focus:ring-2 focus:ring-chat-header/20 focus:outline-none"
+          className={controlClass}
         >
           <option value="">No document</option>
           {ready.map((d) => (
