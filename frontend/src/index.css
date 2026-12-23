@@ -267,16 +267,6 @@ html {
   outline-offset: 3px;
 }
 
-/* Idle float for illustrations: a CSS loop runs on the compositor, so it stays smooth while JS is busy */
-.clay-float {
-  animation: clay-float var(--float-duration, 6s) ease-in-out var(--float-delay, 0s) infinite;
-}
-
-@keyframes clay-float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(var(--float-y, -10px)); }
-}
-
 /* The illustrations have their own soft background: fade the edges so no rectangle shows */
 .edge-fade {
   -webkit-mask-image:
@@ -328,7 +318,7 @@ dialog.clay-dialog[open]::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .clay-float, .typing-bounce { animation: none; }
+  .typing-bounce { animation: none; }
   dialog.clay-dialog[open], dialog.clay-dialog[open]::backdrop { animation-name: backdrop-in; }
   .typing-dot { animation: none; opacity: 0.6; }
   .animate-fade-in, .animate-pulse { animation: none; }
