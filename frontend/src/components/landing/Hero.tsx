@@ -26,7 +26,7 @@ export function Hero() {
       className="relative overflow-hidden bg-clay-canvas bg-[radial-gradient(48%_55%_at_76%_46%,var(--color-clay-glow-mint),transparent_75%)]"
     >
       {/* pt clears the floating navbar */}
-      <div className="mx-auto grid min-h-dvh max-w-7xl items-center gap-8 px-5 pt-28 pb-12 sm:px-8 lg:grid-cols-[46fr_54fr] lg:gap-12 lg:pt-24 lg:pb-16">
+      <div className="mx-auto grid min-h-dvh max-w-7xl items-center gap-8 px-5 pt-28 pb-12 sm:px-8 lg:grid-cols-[46fr_54fr] lg:gap-10 lg:pt-24 lg:pb-16">
         <m.div initial="hidden" animate="show" variants={stagger(0.1, 0.05)} className="max-w-xl">
           <m.h1
             id="hero-title"

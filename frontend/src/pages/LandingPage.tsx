@@ -16,7 +16,7 @@ const TITLE = 'ClinicDesk AI: your clinic front desk, answering 24/7'
  * ships with the patient chat. Patients still reach their clinic through /c/{slug}.
  *
  * MotionConfig reducedMotion="user": with reduced motion on, Framer drops transform and layout
- * animation everywhere on the page (fades stay); the CSS float loops stop via index.css.
+ * animation everywhere on the page (fades stay). The 3D scenes check it themselves and hold still (three/stage.ts).
  */
 export default function LandingPage() {
   useEffect(() => {

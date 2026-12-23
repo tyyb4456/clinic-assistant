@@ -1,10 +1,16 @@
+import { useState } from 'react'
 import type { Language } from '../../api/patient'
+import { Scene3D } from '../three/Scene3D'
 import { CHAT_TEXT } from './chatText'
 
-/** The empty chat: the assistant's greeting as its first bubble. */
+/** Room for the 3D assistant. Phones never load it: the chat has to open fast on a weak connection. */
+const ROOMY = '(min-width: 768px) and (min-height: 760px)'
+
+/** The empty chat: the assistant's greeting as its first bubble and, on larger screens, the assistant itself. */
 export function Welcome({ language, clinicName }: { language: Language; clinicName: string }) {
   const text = CHAT_TEXT[language]
   const urdu = language === 'ur'
+  const [roomy] = useState(() => window.matchMedia(ROOMY).matches)
   return (
     <section dir={urdu ? 'rtl' : 'ltr'} className="pt-1 pb-2" aria-labelledby="welcome-heading">
       <div className="bubble-in max-w-[92%] origin-bottom-left rounded-[22px] rounded-es-lg bg-clay-butter px-4.5 py-3.5 shadow-bubble sm:max-w-[80%]">
@@ -16,6 +22,7 @@ export function Welcome({ language, clinicName }: { language: Language; clinicNa
         </h2>
         <p className={`mt-1 text-base text-clay-ink/85 ${urdu ? 'font-urdu leading-[2.1]' : 'leading-relaxed'}`}>{text.intro(clinicName)}</p>
       </div>
+      {roomy && <Scene3D scene="greet" label="" className="mx-auto mt-6 h-[clamp(14rem,calc(100dvh-33rem),26rem)] max-w-md" />}
     </section>
   )
 }

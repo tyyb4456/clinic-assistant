@@ -7,6 +7,7 @@ import { ChatInput } from '../components/chat/ChatInput'
 import { ChatWindow } from '../components/chat/ChatWindow'
 import { QuickReplyPills, Welcome } from '../components/chat/QuickReplies'
 import { CHAT_TEXT, isLanguage } from '../components/chat/chatText'
+import { LostLayout } from '../components/LostLayout'
 import { useChat } from '../hooks/useChat'
 
 /** Patient chat at /c/{clinic-slug}. */
@@ -27,7 +28,7 @@ function ClinicChat({ slug }: { slug: string }) {
     if (clinic) document.title = `${clinic.name} · Chat`
   }, [clinic])
 
-  if (loadState === 'not_found') return <ChatProblem title="Clinic not found" body="Check the chat link your clinic gave you." />
+  if (loadState === 'not_found') return <LostLayout title="Clinic not found" body="Check the chat link your clinic gave you." />
   if (loadState === 'offline') {
     return (
       <ChatProblem
@@ -104,6 +105,7 @@ function ChatSkeleton() {
   )
 }
 
+/** Offline: plain text and a button, nothing that itself needs the network. */
 function ChatProblem({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
   return (
     <main className="clay-scope flex min-h-dvh items-center bg-clay-canvas p-6">
