@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { Scene3D } from '../three/Scene3D'
 import { CheckIcon } from './icons'
 import { PilotForm } from './PilotForm'
+import { Poster } from './Poster'
 import { SectionHeading } from './SectionHeading'
 import { SECTION } from './site'
 
@@ -10,12 +11,7 @@ const COPY = {
   checklist: ['English and Urdu support', 'Sources on every answer', 'Safe handoff to your staff', 'No credit card, no long contract'],
 }
 
-const IMAGE = {
-  src: '/pilot.webp',
-  alt: 'The assistant mascot holding a gift box, with a calendar, a clock and a handshake floating around it',
-  width: 640,
-  height: 620,
-}
+const SCENE = 'The assistant holding a gift box, next to a calendar with fourteen days ticked off and a clock'
 
 /** The offer on the left, the form that takes it up on the right; stacked in that order on phones. */
 export function Pilot() {
@@ -32,20 +28,15 @@ export function Pilot() {
               </li>
             ))}
           </ul>
-          <div className="mx-auto mt-6 max-w-xs sm:max-w-sm lg:max-w-md">
-            <Illustration />
-          </div>
+          <Scene3D
+            scene="gift"
+            label={SCENE}
+            className="mx-auto mt-6 aspect-[900/778] w-full max-w-sm cursor-pointer lg:max-w-lg"
+            fallback={<Poster src="/pilot-3d.webp" width={900} height={778} />}
+          />
         </div>
         <PilotForm />
       </div>
     </section>
   )
-}
-
-function Illustration() {
-  const [missing, setMissing] = useState(false)
-  if (missing) {
-    return <div className="aspect-[640/620] w-full rounded-3xl bg-clay-peach/50" aria-hidden="true" />
-  }
-  return <img {...IMAGE} loading="lazy" decoding="async" onError={() => setMissing(true)} className="edge-fade h-auto w-full" />
 }

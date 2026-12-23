@@ -71,6 +71,9 @@
   --shadow-clay-mint:
     inset 0 2px 1px rgb(255 255 255 / 0.7), inset 0 -4px 8px rgb(18 63 51 / 0.12),
     0 2px 4px rgb(18 63 51 / 0.08), 0 12px 24px -10px var(--clay-mint-glow);
+  --shadow-clay-glass:
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.5), inset 0 3px 5px rgb(18 63 51 / 0.22), inset 0 -5px 8px rgb(255 255 255 / 0.45),
+    0 2px 4px rgb(18 63 51 / 0.12), 0 12px 24px -10px var(--clay-mint-glow);
   --shadow-bubble:
     inset 0 2px 1px var(--clay-hi-soft), inset 0 -3px 6px var(--clay-lo),
     0 8px 18px -10px var(--clay-drop-lg);
@@ -216,25 +219,11 @@ html {
   background: var(--color-paper);
 }
 
-/* Kept for admin pages that still reference it: now plain paper */
-.chat-pattern {
-  background-color: var(--color-paper);
-}
-
 @layer base {
   :focus-visible {
     outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
-}
-
-.typing-dot {
-  animation: typing-pulse 1.2s infinite ease-in-out;
-}
-
-@keyframes typing-pulse {
-  0%, 60%, 100% { opacity: 0.25; }
-  30% { opacity: 1; }
 }
 
 /* ---------- Landing page ---------- */
@@ -267,30 +256,6 @@ html {
   outline-offset: 3px;
 }
 
-/* The illustrations have their own soft background: fade the edges so no rectangle shows */
-.edge-fade {
-  -webkit-mask-image:
-    linear-gradient(to right, transparent, #000 8%, #000 92%, transparent),
-    linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(to right, transparent, #000 8%, #000 92%, transparent),
-    linear-gradient(to bottom, transparent, #000 8%, #000 92%, transparent);
-  mask-composite: intersect;
-}
-
-/*
- * Dark theme: the illustrations keep their own light backdrop, so instead of fading it into the
- * page they sit on it like a lit display card, slightly dimmed so they do not glare.
- */
-[data-theme='dark'] .edge-fade {
-  -webkit-mask-image: none;
-  mask-image: none;
-  border-radius: 32px;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 30px 60px -24px rgb(0 0 0 / 0.65);
-  filter: brightness(0.93);
-}
-
 .typing-bounce {
   animation: typing-bounce 900ms ease-in-out infinite;
 }
@@ -320,7 +285,6 @@ dialog.clay-dialog[open]::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .typing-bounce { animation: none; }
   dialog.clay-dialog[open], dialog.clay-dialog[open]::backdrop { animation-name: backdrop-in; }
-  .typing-dot { animation: none; opacity: 0.6; }
   .animate-fade-in, .animate-pulse { animation: none; }
 }
 
