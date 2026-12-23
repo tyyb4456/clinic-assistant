@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { Scene3D } from '../three/Scene3D'
 import { ClayIcon, DocumentIcon, LockIcon, NoPillIcon, SirenIcon } from './icons'
+import { Poster } from './Poster'
 import { ProofChatCard } from './ProofChatCard'
 import { SectionHeading } from './SectionHeading'
 import { SECTION } from './site'
@@ -21,19 +22,14 @@ const POINT_ICONS = [
   { icon: <LockIcon />, tint: 'mint' },
 ] as const
 
-const IMAGE = {
-  src: '/safe.webp',
-  alt: 'The assistant mascot with a shield passing a medicine question on to a smiling staff member at the front desk',
-  width: 760,
-  height: 460,
-}
+const SCENE = 'A question about medicine reaches the assistant, which holds up a shield and passes it to a staff member at the front desk, along with an email'
 
 export function SafeBySection() {
   return (
     <section
       id={SECTION.safety}
       aria-labelledby="safety-title"
-      className="scroll-mt-24 bg-clay-safe-to py-20 sm:py-24 lg:pb-44"
+      className="scroll-mt-24 bg-clay-safe-to py-20 sm:py-24"
     >
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[42fr_58fr] lg:gap-12">
         <div>
@@ -50,25 +46,17 @@ export function SafeBySection() {
           </ul>
         </div>
 
-        {/* Mobile: illustration, then the card below it. lg: the card overlaps the illustration's bottom-left corner. */}
-        <div className="relative">
-          <Illustration />
-          <ProofChatCard className="mx-auto mt-8 w-full max-w-sm lg:absolute lg:-bottom-36 lg:-left-6 lg:mt-0 lg:w-[340px]" />
+        {/* The handoff acted out, then the same thing as the patient sees it */}
+        <div>
+          <Scene3D
+            scene="handoff"
+            label={SCENE}
+            className="aspect-[1280/725] w-full cursor-pointer"
+            fallback={<Poster src="/safe-3d.webp" width={1280} height={725} />}
+          />
+          <ProofChatCard className="mx-auto mt-6 w-full max-w-sm lg:mt-2 lg:ml-6" />
         </div>
       </div>
     </section>
-  )
-}
-
-function Illustration() {
-  const [missing, setMissing] = useState(false)
-  if (missing) {
-    return <div className="aspect-[760/460] w-full rounded-[32px] bg-clay-mint/60 shadow-clay" aria-hidden="true" />
-  }
-  return (
-    // multiply: the art's cream backdrop melts into the mint section instead of showing as a pale box
-    <div className="mix-blend-multiply dark:mix-blend-normal">
-      <img {...IMAGE} loading="lazy" decoding="async" onError={() => setMissing(true)} className="edge-fade h-auto w-full" />
-    </div>
   )
 }

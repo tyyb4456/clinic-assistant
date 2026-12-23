@@ -1,5 +1,6 @@
 import { CylinderGeometry, Group, Shape, TorusGeometry, Vector3 } from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { moving } from './bake'
 import { blob, bubbleShape, slab, solid, tube, type ClayColor, type Palette } from './clay'
 
 const box = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2, h / 2, d / 2))
@@ -48,7 +49,7 @@ export function createChatWindow(clay: Palette) {
   const answer = createBubble(clay, 1.55, 0.66, 'butter', 'left', [1.15, 1.22, 0.7], 'sand')
   answer.position.set(-0.32, -0.46, 0.2)
   const typing = new Group()
-  const dots = [-0.15, 0, 0.15].map((x) => solid(blob(0.1, 0.1, 0.1, 2, 16), clay('mintDeep'), x, 0, 0))
+  const dots = [-0.15, 0, 0.15].map((x) => moving(solid(blob(0.1, 0.1, 0.1, 2, 16), clay('mintDeep'), x, 0, 0)))
   typing.add(...dots)
   typing.position.set(-0.78, -0.46, 0.2)
   root.add(question, answer, typing)
@@ -134,4 +135,81 @@ export function createMagnifier(clay: Palette): Group {
   group.add(solid(new CylinderGeometry(0.3, 0.3, 0.03, 40).rotateX(Math.PI / 2), clay('sky')))
   group.add(solid(new CylinderGeometry(0.055, 0.075, 0.55, 20), clay('sand'), 0, -0.66, 0))
   return group
+}
+
+/** The question the assistant must not answer: a pill and a question mark in a speech bubble. */
+export function createMedicineQuestion(clay: Palette): Group {
+  const group = new Group()
+  group.add(solid(slab(bubbleShape(1.55, 1.05, 'left'), 0.2, 0.07), clay('white')))
+  const pill = new Group()
+  pill.add(solid(blob(0.27, 0.62, 0.27, 2.6, 32), clay('white')))
+  // The coloured half is the cap: a little wider, over the lower end
+  pill.add(solid(blob(0.3, 0.36, 0.3, 2.8, 32), clay('alert'), 0, -0.16, 0))
+  pill.position.set(-0.34, 0.0, 0.22)
+  pill.rotation.z = -0.6
+  group.add(pill)
+  const hook = [[-0.15, 0.15], [-0.09, 0.27], [0.05, 0.29], [0.15, 0.17], [0.09, 0.05], [0, -0.03], [0, -0.13]]
+  group.add(solid(tube(hook.map(([x, y]) => new Vector3(0.36 + x, y, 0.16)), 0.05), clay('skyDeep')))
+  group.add(solid(blob(0.12, 0.12, 0.12, 2, 20), clay('skyDeep'), 0.36, -0.27, 0.16))
+  return group
+}
+
+/** The email that tells the clinic's staff. */
+export function createEnvelope(clay: Palette): Group {
+  const group = new Group()
+  group.add(solid(box(0.92, 0.62, 0.1, 0.05), clay('white')))
+  group.add(solid(tube([new Vector3(-0.4, 0.25, 0.06), new Vector3(-0.1, 0.0, 0.07), new Vector3(0, -0.05, 0.07), new Vector3(0.1, 0.0, 0.07), new Vector3(0.4, 0.25, 0.06)], 0.022), clay('mintDeep')))
+  group.add(solid(blob(0.2, 0.2, 0.12, 2, 24), clay('alert'), 0.42, 0.29, 0.06))
+  return group
+}
+
+/** The front desk, with its phone. */
+export function createDesk(clay: Palette): Group {
+  const group = new Group()
+  group.add(solid(box(2.3, 0.16, 1.05, 0.07), clay('sand')))
+  group.add(solid(box(2.1, 0.95, 0.85, 0.08), clay('cream'), 0, -0.52, 0))
+  group.add(solid(box(0.42, 0.16, 0.36, 0.06), clay('mintDeep'), -0.72, 0.16, 0.16))
+  group.add(solid(tube([new Vector3(-0.95, 0.27, 0.16), new Vector3(-0.85, 0.33, 0.16), new Vector3(-0.59, 0.33, 0.16), new Vector3(-0.49, 0.27, 0.16)], 0.055, false, 24), clay('mint')))
+  const notes = solid(box(0.5, 0.05, 0.36, 0.02), clay('white'), 0.2, 0.1, 0.28)
+  notes.rotation.y = 0.2
+  group.add(notes)
+  return group
+}
+
+/** The free pilot, one square a day. `days` are the ticks, in order. */
+export function createPilotCalendar(clay: Palette) {
+  const root = new Group()
+  root.add(solid(box(1.7, 1.02, 0.14, 0.07), clay('white')))
+  root.add(solid(box(1.7, 0.26, 0.17, 0.07), clay('peach'), 0, 0.4, 0.005))
+  for (const x of [-0.5, 0.5]) root.add(solid(new TorusGeometry(0.08, 0.03, 10, 24).rotateY(Math.PI / 2), clay('mintDeep'), x, 0.54, 0))
+  const days: Group[] = []
+  for (let day = 0; day < 14; day++) {
+    const x = -0.66 + (day % 7) * 0.22
+    const y = 0.07 - Math.floor(day / 7) * 0.27
+    root.add(solid(box(0.17, 0.19, 0.04, 0.02), clay('sand'), x, y, 0.07))
+    const tick = new Group()
+    tick.add(solid(box(0.18, 0.2, 0.06, 0.03), clay('mintDeep')))
+    tick.position.set(x, y, 0.09)
+    root.add(tick)
+    days.push(tick)
+  }
+  return { root, days }
+}
+
+/** A gift box. The lid lifts off for what is inside. */
+export function createGift(clay: Palette) {
+  const root = new Group()
+  root.add(solid(box(1.2, 0.82, 0.95, 0.09), clay('cream')))
+  root.add(solid(box(0.24, 0.84, 0.98, 0.04), clay('peach')))
+  const lid = new Group()
+  lid.position.y = 0.48
+  lid.add(solid(box(1.32, 0.24, 1.06, 0.08), clay('white')))
+  lid.add(solid(box(0.26, 0.26, 1.09, 0.05), clay('peach')))
+  for (const side of [-1, 1]) {
+    const loop = [[0, 0.12], [0.2, 0.34], [0.42, 0.36], [0.4, 0.18], [0.16, 0.12]].map(([x, y]) => new Vector3(side * x, y, 0.1))
+    lid.add(solid(tube(loop, 0.065, true, 40), clay('peach')))
+  }
+  lid.add(solid(blob(0.2, 0.2, 0.2, 2.2, 24), clay('peach'), 0, 0.15, 0.1))
+  root.add(lid)
+  return { root, lid }
 }

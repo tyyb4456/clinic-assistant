@@ -3,14 +3,12 @@
     python scripts/landing-images.py        (run from frontend/; needs Pillow only)
 
 Writes to public/:
-  hero.webp, how-it-works.webp, features.webp, safe.webp, pilot.webp   section images
   features/{sources,languages,handoff,updates,unanswered,quality}.webp  6 icons cut from features/*.jpeg
   avatar.webp                                                          mascot face, for the brand and chat card
   favicon.png, apple-touch-icon.png, og-image.jpg                       from the hero image
 
-The section originals are 1344x756, so nothing is upscaled: the "about 1600px" target is capped at the
-source width. Hero, safe and pilot are cropped to their subject, so text placed next to them can
-never sit on top of the illustration.
+The large pictures on the page are 3D scenes (src/components/three). Their stills, public/*-3d.webp,
+are renders of those scenes and are not made here.
 """
 
 from pathlib import Path
@@ -22,15 +20,6 @@ SRC = ROOT / "assets-src"
 OUT = ROOT / "public"
 QUALITY = 82
 MAX_WIDTH = 1600
-
-# (left, top, right, bottom) in source pixels. None keeps the whole image.
-CROPS: dict[str, tuple[int, int, int, int] | None] = {
-    "hero": (620, 100, 1300, 700),  # chat window, mascot and floating icons; the empty left side is dropped
-    "how-it-works": (40, 170, 1304, 600),  # 3 scenes, still centred on 1/6, 1/2 and 5/6 of the width
-    "features": None,  # single mode only
-    "safe": (545, 180, 1305, 640),  # question, mascot and staff desk
-    "pilot": (80, 80, 720, 700),  # mascot with the gift
-}
 
 # Feature icons, one 1024x1024 original each in assets-src/features/
 ICON_NAMES = ["sources", "languages", "handoff", "updates", "unanswered", "quality"]
@@ -57,12 +46,6 @@ def save_webp(image: Image.Image, name: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, "WEBP", quality=QUALITY, method=6)
     print(f"{path.relative_to(ROOT)}  {image.width}x{image.height}  {path.stat().st_size // 1024} KB")
-
-
-def section_images() -> None:
-    for name, box in CROPS.items():
-        image = Image.open(SRC / f"{name}.jpeg").convert("RGB")
-        save_webp(image.crop(box) if box else image, f"{name}.webp")
 
 
 def distance_from(image: Image.Image, color: tuple[int, int, int]) -> Image.Image:
@@ -181,6 +164,5 @@ def brand_images() -> None:
 
 
 if __name__ == "__main__":
-    section_images()
     feature_icons()
     brand_images()

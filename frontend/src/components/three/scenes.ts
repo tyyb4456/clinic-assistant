@@ -1,7 +1,9 @@
 import type { Group, Object3D } from 'three'
+import { moving } from './bake'
 import { damp, groundShadow, pop, ramp, blob, solid } from './clay'
 import { createMascot } from './mascot'
-import { createBubble, createCalendar, createChatWindow, createCheck, createClock, createDocument, createMagnifier, createShield, createTray } from './props'
+import { createBubble, createCalendar, createChatWindow, createCheck, createClock, createDesk, createDocument, createEnvelope, createGift, createMagnifier, createMedicineQuestion, createPilotCalendar, createShield, createTray } from './props'
+import { createStaff } from './staff'
 import type { SceneSetup } from './stage'
 
 /** Small bob for things that hover. Starts at 0, so the first frame matches the still picture. */
@@ -44,7 +46,7 @@ const hero: SceneSetup = {
     shield.scale.setScalar(0.88)
 
     const beads = ([[-1.9, 1.95, 'mintDeep', 0.26], [1.0, 2.45, 'peach', 0.12], [-2.5, -1.75, 'sand', 0.24], [2.75, -1.1, 'skyDeep', 0.16]] as const).map(([x, y, color, size]) =>
-      solid(blob(size, size, size, 2, 24), clay(color), x, y, 0),
+      moving(solid(blob(size, size, size, 2, 24), clay(color), x, y, 0)),
     )
     scene.add(mascot.root, shadow, chat.root, document, calendar, clock.root, shield, ...beads)
 
@@ -170,6 +172,122 @@ const journey: SceneSetup = {
   },
 }
 
+const HANDOFF_SECONDS = 9
+
+/**
+ * Safety: a medicine question comes in, the assistant holds up its shield instead of answering, and
+ * the question goes over to the person at the desk with an email. Then the next one comes.
+ */
+const handoff: SceneSetup = {
+  frame: { width: 9.0, height: 5.1, x: 0.2, y: 0.1 },
+  lift: 0.8,
+  build(scene, clay) {
+    const mascot = createMascot(clay)
+    mascot.root.position.set(-0.75, 0.05, -0.2)
+    const shield = createShield(clay)
+    shield.scale.setScalar(1.15)
+    const staff = createStaff(clay)
+    staff.root.position.set(2.75, -0.35, -0.35)
+    staff.root.scale.setScalar(1.12)
+    const desk = createDesk(clay)
+    desk.position.set(2.7, -1.0, 0.65)
+    const question = createMedicineQuestion(clay)
+    const envelope = createEnvelope(clay)
+    const mascotShadow = groundShadow(3, 1.3)
+    mascotShadow.position.set(-0.75, -2.05, -0.2)
+    const deskShadow = groundShadow(4, 2.2)
+    deskShadow.position.set(2.7, -2.02, 0.5)
+    scene.add(mascot.root, shield, staff.root, desk, question, envelope, mascotShadow, deskShadow)
+
+    let start = 0
+    return {
+      poke() {
+        start = -1
+      },
+      update(t, dt, { pointer }, still) {
+        if (start < 0) start = t
+        // The still picture is the moment the question arrives
+        const c = still || t === 0 ? 1.4 : (t - start) % HANDOFF_SECONDS
+        const guard = ramp(c, 1.0, 1.5) * (1 - ramp(c, 3.6, 4.2))
+        const over = ramp(c, 2.3, 3.7)
+        const gone = ramp(c, 7.8, 8.2)
+
+        // In from the left, up to the shield, then over the assistant's head to the desk
+        const near = ramp(c, 1.2, 2.0)
+        question.position.set(-3.15 + near * 0.35 + over * 4.05, 0.95 + bob(t, 4, 0.05) * (1 - over) + Math.sin(over * Math.PI) * 1.05 + over * 0.6, 0.2 + Math.sin(over * Math.PI) * 1.2)
+        question.rotation.set(0, 0.2 - over * 0.45, Math.sin(over * Math.PI) * -0.12)
+        question.scale.setScalar(Math.max(pop(c, 0.1, 0.6) * (1 - gone) * (1 - over * 0.35), 0.001))
+
+        shield.position.set(-1.75 - guard * 0.15, -0.85 + guard * 0.45 + bob(t, 5, 0.06), 0.95)
+        shield.rotation.set(0, -0.25 - guard * 0.2, 0.04)
+        envelope.position.set(3.75, 1.85 + bob(t, 3.5, 0.05), 0.35)
+        envelope.rotation.set(0, -0.25, 0.1)
+        envelope.scale.setScalar(Math.max((still || t === 0 ? 1 : pop(c, 4.0, 4.5)) * (1 - gone), 0.001))
+
+        staff.greeting = still ? 0.8 : ramp(c, 2.8, 3.4) * (1 - ramp(c, 6.4, 7.2))
+        staff.update(t, still ? 1 : dt)
+        mascot.look = { x: -0.7 + over * 1.5 - gone * 0.8 + pointer.x * 0.2, y: -0.1 + pointer.y * 0.15 }
+        mascot.update(t, dt)
+        // Near arm behind the shield, the other one showing the way to the desk
+        mascot.armL.rotation.z = -0.75 - guard * 0.35
+        mascot.armR.rotation.z += (1.75 - mascot.armR.rotation.z) * over * (1 - ramp(c, 5.6, 6.4))
+        mascot.root.position.y = 0.05 + bob(t, 5, 0.06)
+        mascotShadow.material.opacity = 0.28 - bob(t, 5, 0.04)
+      },
+    }
+  },
+}
+
+/** Pilot: fourteen free days ticked off one by one, and a gift that opens when clicked. */
+const gift: SceneSetup = {
+  frame: { width: 5.9, height: 5.1, x: -0.1, y: 0.05 },
+  build(scene, clay) {
+    const mascot = createMascot(clay)
+    mascot.root.position.set(0.35, -0.1, 0)
+    const present = createGift(clay)
+    present.root.scale.setScalar(0.98)
+    const surprise = createCheck(clay, 1.7)
+    const calendar = createPilotCalendar(clay)
+    calendar.root.position.set(-1.95, 1.05, -0.5)
+    calendar.root.rotation.set(0.03, 0.3, 0.08)
+    const clock = createClock(clay)
+    clock.root.position.set(2.25, 0.25, -0.1)
+    clock.root.rotation.y = -0.3
+    clock.root.scale.setScalar(0.85)
+    const shadow = groundShadow(3.4, 1.5)
+    shadow.position.set(0.35, -2.25, 0.2)
+    scene.add(mascot.root, present.root, surprise, calendar.root, clock.root, shadow)
+
+    let opened = 99
+    return {
+      poke() {
+        if (opened > 3.4) opened = 0
+      },
+      update(t, dt, { pointer }, still) {
+        clock.setTime(new Date())
+        opened += dt
+        const open = still ? 0 : ramp(opened, 0, 0.35) * (1 - ramp(opened, 2.6, 3.0))
+        const hover = bob(t, 5, 0.06)
+        present.root.position.set(0.35, -0.72 + hover, 1.3)
+        present.lid.position.set(open * 0.45, 0.48 + open * 0.55, 0)
+        present.lid.rotation.z = -open * 0.5
+        surprise.position.set(0.35, -0.55 + open * 1.0 + hover, 1.3)
+        surprise.scale.setScalar(Math.max(open * 1.7, 0.001))
+
+        calendar.days.forEach((day, i) => day.scale.setScalar(Math.max(still || t === 0 ? 1 : pop(t, 0.5 + i * 0.13, 0.8 + i * 0.13), 0.001)))
+        calendar.root.position.y = 1.05 + bob(t, 6, 0.07)
+        clock.root.position.y = 0.25 + bob(t, 5.5, 0.08)
+
+        mascot.look = { x: -0.1 + pointer.x * 0.8, y: 0.1 + pointer.y * 0.8 }
+        mascot.update(t, dt)
+        for (const [arm, side] of [[mascot.armL, -1], [mascot.armR, 1]] as const) arm.rotation.set(-1.2, 0, side * 0.12)
+        mascot.root.position.y = -0.1 + hover
+        shadow.material.opacity = 0.3 - bob(t, 5, 0.05)
+      },
+    }
+  },
+}
+
 /** The assistant looking over the bottom edge, for the closing call to action. */
 const peek: SceneSetup = {
   frame: { width: 3.9, height: 2.35, y: 0.02 },
@@ -257,5 +375,5 @@ const lost: SceneSetup = {
   },
 }
 
-export const SCENES = { hero, journey, peek, greet, lost }
+export const SCENES = { hero, journey, handoff, gift, peek, greet, lost }
 export type SceneName = keyof typeof SCENES

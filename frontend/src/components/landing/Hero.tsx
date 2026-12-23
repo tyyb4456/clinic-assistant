@@ -1,7 +1,6 @@
 import { m } from 'framer-motion'
 import { useState } from 'react'
 import { ClayButton } from './ClayButton'
-import { DemoButton } from './DemoButton'
 import { HeroVisual } from './HeroVisual'
 import { PlayIcon } from './icons'
 import { fadeUp, stagger } from './motion'
@@ -41,7 +40,9 @@ export function Hero() {
           </m.p>
 
           <m.div variants={fadeUp} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <DemoButton>{COPY.primary}</DemoButton>
+            <ClayButton to={SITE.demoUrl} variant="glass" fullOnMobile>
+              {COPY.primary}
+            </ClayButton>
             {SITE.demoVideo && (
               <ClayButton variant="secondary" onClick={() => setVideoOpen(true)} fullOnMobile>
                 <span className="grid size-6 place-items-center rounded-full bg-clay-mint text-clay-deep" aria-hidden="true">

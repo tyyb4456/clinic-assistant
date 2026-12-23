@@ -4,7 +4,7 @@ import { SITE } from './site'
 
 const DEMO_VIDEO = {
   src: SITE.demoVideo,
-  poster: '/how-it-works.webp',
+  poster: '/og-image.jpg',
   title: 'ClinicDesk AI in 60 seconds',
   placeholder: 'The 60-second video is coming soon.',
 }

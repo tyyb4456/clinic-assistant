@@ -1,4 +1,5 @@
 import { CapsuleGeometry, CylinderGeometry, Group, LatheGeometry, MathUtils, Shape, SphereGeometry, TorusGeometry, Vector2, Vector3, type Mesh } from 'three'
+import { moving } from './bake'
 import { blob, blobFront, damp, slab, solid, tube, type Palette } from './clay'
 
 /** Coat outline from hem to collar: [radius, y]. */
@@ -180,7 +181,7 @@ export function createMascot(clay: Palette, { mood = 'happy' }: { mood?: 'happy'
       eye.geometry.translate(0, -0.1, 0)
       eye.position.y = 0.1
     }
-    eyes.push(eye)
+    eyes.push(moving(eye))
     skull.add(eye)
   }
   skull.add(

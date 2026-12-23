@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Scene3D } from '../three/Scene3D'
+import { Poster } from './Poster'
 import { SectionHeading } from './SectionHeading'
 import { SECTION } from './site'
 
@@ -26,9 +27,6 @@ const STEPS = [
 
 /** Where the scene stands when each step is in the middle of the reading area (see `journey` in scenes.ts). */
 const STEP_PROGRESS = [0.34, 0.58, 1]
-
-/** The scene's last pose: shown while it loads, and where there is no WebGL. */
-const POSTER = { src: '/how-it-works-3d.webp', width: 960, height: 860 }
 
 /** The steps scroll past while the scene beside them (above them on phones) acts out the one being read. */
 export function HowItWorks() {
@@ -89,7 +87,7 @@ export function HowItWorks() {
               label={COPY.scene}
               progress={progress}
               className="mx-auto h-[42dvh] max-w-xl lg:h-[min(100%,38rem)] lg:w-full lg:max-w-none"
-              fallback={<img {...POSTER} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full object-contain dark:brightness-[0.85]" />}
+              fallback={<Poster src="/how-it-works-3d.webp" width={960} height={860} />}
             />
           </div>
 

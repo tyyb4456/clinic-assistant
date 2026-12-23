@@ -1,6 +1,7 @@
-import { DirectionalLight, HemisphereLight, Mesh, NeutralToneMapping, PerspectiveCamera, PMREMGenerator, Scene, Texture, WebGLRenderer, type Material } from 'three'
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
+import { DirectionalLight, HemisphereLight, Mesh, PerspectiveCamera, Scene, type Material, type Texture } from 'three'
+import { bake } from './bake'
 import { createPalette, type Palette } from './clay'
+import { acquireGL } from './gl'
 
 /** What the visitor is doing, as a scene sees it. */
 export interface Input {
@@ -33,27 +34,22 @@ export interface Stage {
 }
 
 const FOV = 24
-const MAX_DPR = 2
+/** Past this the extra pixels cost more than anyone can see on soft clay. */
+const MAX_DPR = 1.5
 
 /**
  * One canvas in `host` running one scene. It draws only while on screen in a visible tab, and with
  * reduced motion only when something changed. Throws if WebGL is not available.
  */
 export function createStage(host: HTMLElement, setup: SceneSetup, { dark, onLost }: { dark: boolean; onLost: () => void }): Stage {
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true })
-  renderer.toneMapping = NeutralToneMapping
-  renderer.shadowMap.enabled = true
-  const canvas = renderer.domElement
+  const gl = acquireGL(onLost)
+  const canvas = document.createElement('canvas')
   canvas.style.cssText = 'display:block;position:absolute;inset:0;width:100%;height:100%'
   host.append(canvas)
+  const target = canvas.getContext('2d')!
 
   const scene = new Scene()
-  const pmrem = new PMREMGenerator(renderer)
-  const room = new RoomEnvironment()
-  const environment = pmrem.fromScene(room, 0.04)
-  room.dispose()
-  pmrem.dispose()
-  scene.environment = environment.texture
+  scene.environment = gl.environment
 
   const { frame, lift = 0.5 } = setup
   const cx = frame.x ?? 0
@@ -80,6 +76,7 @@ export function createStage(host: HTMLElement, setup: SceneSetup, { dark, onLost
 
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 100)
   const controller = setup.build(scene, createPalette())
+  bake(scene)
   const input: Input = { pointer: { x: 0, y: 0 }, progress: 0 }
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -90,11 +87,12 @@ export function createStage(host: HTMLElement, setup: SceneSetup, { dark, onLost
 
   function draw(dt: number) {
     controller.update(time, dt, input, motion.matches)
-    renderer.render(scene, camera)
+    if (canvas.width) gl.draw(scene, camera, canvas.width, canvas.height, target)
   }
 
   function tick(now: number) {
     raf = requestAnimationFrame(tick)
+    if (!gl.claim(now)) return
     // A long gap (tab in the background, a busy page) must not make anything jump
     const dt = last ? Math.min((now - last) / 1000, 0.05) : 0.016
     last = now
@@ -107,9 +105,11 @@ export function createStage(host: HTMLElement, setup: SceneSetup, { dark, onLost
     const run = onScreen && !document.hidden && !motion.matches
     if (run && !raf) {
       last = 0
+      gl.setRunning(true)
       raf = requestAnimationFrame(tick)
     } else if (!run && raf) {
       cancelAnimationFrame(raf)
+      gl.setRunning(false)
       raf = 0
     }
     if (motion.matches) draw(1)
@@ -118,8 +118,9 @@ export function createStage(host: HTMLElement, setup: SceneSetup, { dark, onLost
   function resize() {
     const { clientWidth: width, clientHeight: height } = host
     if (!width || !height) return
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_DPR))
-    renderer.setSize(width, height, false)
+    const ratio = Math.min(window.devicePixelRatio, MAX_DPR)
+    canvas.width = Math.round(width * ratio)
+    canvas.height = Math.round(height * ratio)
     camera.aspect = width / height
     const half = Math.tan((FOV * Math.PI) / 360)
     const distance = Math.max(frame.height / 2 / half, frame.width / 2 / (half * camera.aspect))
@@ -138,11 +139,6 @@ export function createStage(host: HTMLElement, setup: SceneSetup, { dark, onLost
     input.pointer.y = clamp((event.clientY - box.top - box.height / 2) / (window.innerHeight * 0.5))
   }
 
-  function onContextLost(event: Event) {
-    event.preventDefault()
-    onLost()
-  }
-
   const sizes = new ResizeObserver(resize)
   const sight = new IntersectionObserver(([entry]) => {
     onScreen = entry.isIntersecting
@@ -154,7 +150,6 @@ export function createStage(host: HTMLElement, setup: SceneSetup, { dark, onLost
   window.addEventListener('pointermove', onPointer, { passive: true })
   document.addEventListener('visibilitychange', sync)
   motion.addEventListener('change', sync)
-  canvas.addEventListener('webglcontextlost', onContextLost)
 
   return {
     setDark(isDark) {
@@ -175,7 +170,6 @@ export function createStage(host: HTMLElement, setup: SceneSetup, { dark, onLost
       window.removeEventListener('pointermove', onPointer)
       document.removeEventListener('visibilitychange', sync)
       motion.removeEventListener('change', sync)
-      canvas.removeEventListener('webglcontextlost', onContextLost)
       scene.traverse((object) => {
         if (!(object instanceof Mesh)) return
         object.geometry.dispose()
@@ -183,10 +177,8 @@ export function createStage(host: HTMLElement, setup: SceneSetup, { dark, onLost
         material.map?.dispose()
         material.dispose()
       })
-      environment.dispose()
       key.dispose()
-      renderer.dispose()
-      renderer.forceContextLoss()
+      gl.release()
       canvas.remove()
     },
   }

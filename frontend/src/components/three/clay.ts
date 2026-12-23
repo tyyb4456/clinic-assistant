@@ -28,6 +28,9 @@ export const CLAY = {
   butter: '#f3e2ba',
   brown: '#4d3a30',
   steel: '#c9cfd4',
+  skin: '#dba67f',
+  hair: '#54433a',
+  alert: '#e88f7c',
 } as const
 
 export type ClayColor = keyof typeof CLAY
