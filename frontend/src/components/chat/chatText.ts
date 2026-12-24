@@ -1,5 +1,6 @@
 import type { Language } from '../../api/patient'
 import type { ChatError } from '../../hooks/useChat'
+import type { VoiceError } from '../../hooks/useVoiceNote'
 
 /** The few words of chat UI that follow the patient's language. Answers come from the API. */
 export interface ChatText {
@@ -24,6 +25,15 @@ export interface ChatText {
   stillThinking: string
   retry: string
   errors: Record<ChatError['kind'], string>
+  voice: {
+    start: string // mic button
+    stop: string
+    cancel: string
+    recording: string
+    transcribing: string
+    notice: string // where the recording goes
+    errors: Record<VoiceError, string>
+  }
 }
 
 export const LANGUAGES: Language[] = ['en', 'ur', 'roman_ur']
@@ -44,6 +54,20 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     working: 'Looking it up…',
     callShort: 'Call clinic',
     sending: 'Sending…',
+    voice: {
+      start: 'Record a voice note',
+      stop: 'Stop recording',
+      cancel: 'Cancel',
+      recording: 'Recording',
+      transcribing: 'Turning it into text…',
+      notice: 'Your recording is sent to Google to turn it into text.',
+      errors: {
+        blocked: "Can't use the microphone. Allow it in your browser settings, or type your message.",
+        no_speech: 'No speech heard. Try again closer to the phone, or type your message.',
+        failed: "Couldn't turn the recording into text. Try again, or type your message.",
+        busy: 'Too many voice notes for now. Please type your message.',
+      },
+    },
     quickReplies: [
       { label: 'Doctor timings', message: 'What are the doctor timings?' },
       { label: 'Fees', message: 'What are the consultation fees?' },
@@ -79,6 +103,20 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     working: 'دیکھا جا رہا ہے…',
     callShort: 'کلینک کو کال کریں',
     sending: 'بھیجا جا رہا ہے…',
+    voice: {
+      start: 'آواز ریکارڈ کریں',
+      stop: 'ریکارڈنگ روکیں',
+      cancel: 'منسوخ کریں',
+      recording: 'ریکارڈنگ ہو رہی ہے',
+      transcribing: 'آواز کو تحریر میں بدلا جا رہا ہے…',
+      notice: 'تحریر میں بدلنے کے لیے آپ کی ریکارڈنگ Google کو بھیجی جاتی ہے۔',
+      errors: {
+        blocked: 'مائیکروفون استعمال نہیں ہو سکا۔ براؤزر کی سیٹنگز میں اجازت دیں، یا پیغام لکھیں۔',
+        no_speech: 'کوئی آواز سنائی نہیں دی۔ فون کے قریب ہو کر دوبارہ بولیں، یا پیغام لکھیں۔',
+        failed: 'ریکارڈنگ تحریر میں نہیں بدل سکی۔ دوبارہ کوشش کریں، یا پیغام لکھیں۔',
+        busy: 'فی الحال بہت زیادہ وائس نوٹس ہو گئے ہیں۔ براہ کرم پیغام لکھیں۔',
+      },
+    },
     quickReplies: [
       { label: 'ڈاکٹر کے اوقات', message: 'ڈاکٹر کے اوقات کیا ہیں؟' },
       { label: 'فیس', message: 'ڈاکٹر کی فیس کتنی ہے؟' },
@@ -114,6 +152,20 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     working: 'Dekha ja raha hai…',
     callShort: 'Clinic ko call karein',
     sending: 'Bheja ja raha hai…',
+    voice: {
+      start: 'Awaz record karein',
+      stop: 'Recording rokein',
+      cancel: 'Cancel karein',
+      recording: 'Recording ho rahi hai',
+      transcribing: 'Awaz ko text mein badla ja raha hai…',
+      notice: 'Text mein badalne ke liye aap ki recording Google ko bheji jati hai.',
+      errors: {
+        blocked: 'Microphone istemal nahi ho saka. Browser settings mein ijazat dein, ya message likhein.',
+        no_speech: 'Koi awaz sunai nahi di. Phone ke qareeb ho kar dobara bolein, ya message likhein.',
+        failed: 'Recording text mein nahi badal saki. Dobara koshish karein, ya message likhein.',
+        busy: 'Filhal bohat zyada voice notes ho gaye hain. Meherbani karke message likhein.',
+      },
+    },
     quickReplies: [
       { label: 'Doctor timings', message: 'Doctor ki timings kya hain?' },
       { label: 'Fees', message: 'Doctor ki fees kitni hai?' },

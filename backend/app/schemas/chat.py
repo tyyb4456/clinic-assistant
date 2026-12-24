@@ -13,6 +13,12 @@ class ChatRequest(BaseModel):
     ]
 
 
+class TranscriptOut(BaseModel):
+    """A voice note as text. Empty when nobody spoke."""
+
+    text: str
+
+
 class CitationOut(BaseModel):
     """One source of an answer, as in the `done` event."""
 
