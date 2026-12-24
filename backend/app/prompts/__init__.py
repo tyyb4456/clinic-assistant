@@ -26,6 +26,7 @@ class Prompts:
     grade: str
     answer: str
     judge: str  # evals/judge.py, not the chat
+    transcribe: str  # voice notes
 
 
 @lru_cache

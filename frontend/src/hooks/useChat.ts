@@ -12,6 +12,7 @@ import {
   getClinic,
   getMessages,
   sendChat,
+  transcribeAudio,
 } from '../api/patient'
 
 /** sending (clock) → sent (one tick: server accepted it) → read (two ticks: answer started) */
@@ -90,7 +91,7 @@ const localKey = () => `local-${Date.now()}-${++counter}`
 /**
  * The patient chat for one clinic: loads the clinic and, if this browser has a session,
  * its history; sends questions and streams the answers. The session is created on the
- * first message, so a visit that sends nothing stores nothing.
+ * first message or voice note, so a visit that sends nothing stores nothing.
  *
  * Render the chat with key={slug}, so another clinic starts from fresh state.
  */
@@ -101,6 +102,7 @@ export function useChat(slug: string) {
   const [busy, setBusy] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
   const inFlight = useRef<AbortController | null>(null)
+  const newSession = useRef<Promise<string> | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -142,6 +144,44 @@ export function useChat(slug: string) {
     setMessages((list) => list.map((m) => (m.key === key ? { ...m, ...change } : m)))
   }, [])
 
+  /**
+   * Call the API with this browser's session, creating it if there is none. A stored session
+   * that no longer exists is replaced, once. A message and a voice note sent at the same time
+   * share the new session, so neither ends up in a conversation of its own.
+   */
+  const withSession = useCallback(
+    async <T,>(call: (token: string) => Promise<T>): Promise<T> => {
+      const getToken = async () => {
+        const stored = readToken(slug)
+        if (stored) return stored
+        newSession.current ??= createSession(slug)
+          .then(({ session_token }) => {
+            writeToken(slug, session_token)
+            return session_token
+          })
+          .finally(() => {
+            newSession.current = null
+          })
+        return newSession.current
+      }
+      const token = await getToken()
+      try {
+        return await call(token)
+      } catch (error) {
+        const lostSession = error instanceof ApiError && (error.status === 401 || error.status === 404)
+        if (!lostSession) throw error
+        if (readToken(slug) === token) writeToken(slug, null)
+        return call(await getToken())
+      }
+    },
+    [slug],
+  )
+
+  const transcribe = useCallback(
+    (audio: Blob, signal: AbortSignal) => withSession((token) => transcribeAudio(slug, token, audio, signal)),
+    [slug, withSession],
+  )
+
   const runTurn = useCallback(
     async (userKey: string, text: string) => {
       setBusy(true)
@@ -151,43 +191,30 @@ export function useChat(slug: string) {
       const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(ANSWER_TIMEOUT_MS)])
       let answerKey: string | null = null
 
-      const attempt = async (freshSession: boolean) => {
-        let token = freshSession ? null : readToken(slug)
-        if (!token) {
-          token = (await createSession(slug)).session_token
-          writeToken(slug, token)
-        }
-        try {
-          return await sendChat(slug, token, text, {
-            signal,
-            onAccepted: () => update(userKey, { delivery: 'sent' }),
-            onToken: (piece) => {
-              if (answerKey === null) {
-                const key = localKey()
-                answerKey = key
-                update(userKey, { delivery: 'read' })
-                setMessages((list) => [
-                  ...list,
-                  { key, role: 'assistant', content: piece, createdAt: new Date(), streaming: true },
-                ])
-              } else {
-                const key = answerKey
-                setMessages((list) =>
-                  list.map((m) => (m.key === key ? { ...m, content: m.content + piece } : m)),
-                )
-              }
-            },
-          })
-        } catch (error) {
-          // A stored token whose session no longer exists: start a new one, once
-          const lostSession = error instanceof ApiError && (error.status === 401 || error.status === 404)
-          if (lostSession && !freshSession) return attempt(true)
-          throw error
-        }
-      }
+      const ask = (token: string) =>
+        sendChat(slug, token, text, {
+          signal,
+          onAccepted: () => update(userKey, { delivery: 'sent' }),
+          onToken: (piece) => {
+            if (answerKey === null) {
+              const key = localKey()
+              answerKey = key
+              update(userKey, { delivery: 'read' })
+              setMessages((list) => [
+                ...list,
+                { key, role: 'assistant', content: piece, createdAt: new Date(), streaming: true },
+              ])
+            } else {
+              const key = answerKey
+              setMessages((list) =>
+                list.map((m) => (m.key === key ? { ...m, content: m.content + piece } : m)),
+              )
+            }
+          },
+        })
 
       try {
-        const done = await attempt(false)
+        const done = await withSession(ask)
         const answer: ChatMessage = {
           key: done.message_id,
           role: 'assistant',
@@ -216,7 +243,7 @@ export function useChat(slug: string) {
         setBusy(false)
       }
     },
-    [slug, update],
+    [slug, update, withSession],
   )
 
   const send = useCallback(
@@ -258,5 +285,5 @@ export function useChat(slug: string) {
   const last = messages.at(-1)
   const waiting = busy && last?.role === 'user'
 
-  return { clinic, loadState, messages, busy, waiting, send, retry, reload }
+  return { clinic, loadState, messages, busy, waiting, send, retry, reload, transcribe }
 }

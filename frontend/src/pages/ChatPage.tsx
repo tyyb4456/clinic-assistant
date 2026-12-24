@@ -21,7 +21,7 @@ const BACKDROP = 'clay-scope h-dvh bg-clay-canvas md:p-6'
 const CARD = 'relative mx-auto flex h-full max-w-4xl min-w-0 flex-col overflow-hidden bg-clay-cream md:rounded-3xl md:shadow-clay-lg'
 
 function ClinicChat({ slug }: { slug: string }) {
-  const { clinic, loadState, messages, busy, waiting, send, retry, reload } = useChat(slug)
+  const { clinic, loadState, messages, busy, waiting, send, retry, reload, transcribe } = useChat(slug)
   const [picked, setPicked] = useState<{ language: Language; at: number } | null>(null)
 
   useEffect(() => {
@@ -79,7 +79,14 @@ function ClinicChat({ slug }: { slug: string }) {
           </ChatWindow>
           <ChatDock>
             <QuickReplyPills language={language} onPick={send} disabled={busy} />
-            <ChatInput placeholder={text.placeholder} disclaimer={text.disclaimer} disabled={busy} onSend={send} />
+            <ChatInput
+              placeholder={text.placeholder}
+              disclaimer={text.disclaimer}
+              disabled={busy}
+              onSend={send}
+              voiceText={text.voice}
+              onTranscribe={transcribe}
+            />
           </ChatDock>
         </main>
     </div>

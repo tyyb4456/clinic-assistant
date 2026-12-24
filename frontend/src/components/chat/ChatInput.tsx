@@ -1,5 +1,7 @@
-import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react'
-import { hasUrduScript } from './chatText'
+import { type FormEvent, type KeyboardEvent, useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useVoiceNote } from '../../hooks/useVoiceNote'
+import { type ChatText, hasUrduScript } from './chatText'
+import { MicButton, VoiceStatus } from './VoiceNote'
 
 const MAX_LENGTH = 1000
 const MAX_HEIGHT_PX = 128
@@ -9,12 +11,21 @@ interface Props {
   disclaimer: string
   disabled: boolean // an answer is on its way: typing is fine, sending waits
   onSend: (text: string) => boolean
+  voiceText: ChatText['voice']
+  onTranscribe: (audio: Blob, signal: AbortSignal) => Promise<string>
 }
 
-/** A round clay message box that grows with the text, a mint send button beside it, and the advice note under it. */
-export function ChatInput({ placeholder, disclaimer, disabled, onSend }: Props) {
+/** A round clay message box that grows with the text, the mic and a mint send button beside it, and the advice note under it. */
+export function ChatInput({ placeholder, disclaimer, disabled, onSend, voiceText, onTranscribe }: Props) {
   const [value, setValue] = useState('')
   const ref = useRef<HTMLTextAreaElement>(null)
+  // A voice note only fills the box, after anything already typed. The patient checks it and sends.
+  const addText = useCallback((text: string) => {
+    setValue((typed) => (typed.trim() ? `${typed.trimEnd()} ${text}` : text))
+    // On a phone, focus would open the keyboard over the text they need to read
+    if (!window.matchMedia('(pointer: coarse)').matches) ref.current?.focus()
+  }, [])
+  const voice = useVoiceNote(onTranscribe, addText)
   const canSend = !disabled && value.trim().length > 0 && value.trim().length <= MAX_LENGTH
 
   const submit = (event?: FormEvent) => {
@@ -45,8 +56,9 @@ export function ChatInput({ placeholder, disclaimer, disabled, onSend }: Props) 
 
   return (
     <form onSubmit={submit} className="shrink-0 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-7 md:pb-5">
+      <VoiceStatus state={voice.state} seconds={voice.seconds} error={voice.error} text={voiceText} onCancel={voice.cancel} />
       <div className="relative flex items-end gap-2.5 sm:gap-3">
-      <div className="flex min-h-13 flex-1 items-center rounded-[26px] bg-clay-surface px-5 shadow-clay-inset ring-1 ring-clay-cream-deep transition-shadow duration-150 focus-within:ring-2 focus-within:ring-clay-deep">
+      <div className="flex min-h-13 min-w-0 flex-1 items-center rounded-[26px] bg-clay-surface px-5 shadow-clay-inset ring-1 ring-clay-cream-deep transition-shadow duration-150 focus-within:ring-2 focus-within:ring-clay-deep">
         <label htmlFor="chat-input" className="sr-only">
           Message
         </label>
@@ -74,6 +86,7 @@ export function ChatInput({ placeholder, disclaimer, disabled, onSend }: Props) 
             {length}/{MAX_LENGTH}
           </span>
         )}
+        {voice.supported && <MicButton state={voice.state} text={voiceText} onStart={voice.start} onStop={voice.stop} />}
         {/* Paper plane in a mint clay button; dips on press. Grey and flat until there is something to send */}
         <button
           type="submit"

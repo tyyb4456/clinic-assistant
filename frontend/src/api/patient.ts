@@ -62,6 +62,17 @@ export function getMessages(slug: string, token: string, signal?: AbortSignal) {
   })
 }
 
+/** What was said in a voice note, or "" if nobody spoke. The audio is the body itself, not a form. */
+export async function transcribeAudio(slug: string, token: string, audio: Blob, signal?: AbortSignal) {
+  const { text } = await apiFetch<{ text: string }>(`/c/${enc(slug)}/transcribe`, {
+    method: 'POST',
+    headers: { 'X-Session-Token': token, 'Content-Type': audio.type },
+    body: audio,
+    signal,
+  })
+  return text
+}
+
 /** The answer could not be produced. `detail` is safe to show to the patient. */
 export class ChatStreamError extends Error {}
 

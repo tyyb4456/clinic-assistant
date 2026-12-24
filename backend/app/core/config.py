@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     embedding_batch_size: int = 50
     embedding_max_retries: int = 5
 
+    # Voice notes in the patient chat (speech to text): a Gemini model that accepts audio,
+    # with GOOGLE_API_KEY. Unset: voice notes are off.
+    transcribe_model: str = ""
+
     # Clerk (staff sign-in). The issuer is the instance's Frontend API URL.
     clerk_issuer: str = ""
     clerk_secret_key: str = ""

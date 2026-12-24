@@ -12,6 +12,7 @@ from app.api import (
     health,
     patient,
     pilot,
+    transcribe,
     unanswered,
     webhooks,
 )
@@ -47,6 +48,7 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(patient.router)
 app.include_router(chat.router)
+app.include_router(transcribe.router)
 app.include_router(admin.router)
 app.include_router(documents.router)
 app.include_router(unanswered.router)

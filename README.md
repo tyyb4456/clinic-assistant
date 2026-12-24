@@ -144,6 +144,7 @@ Other patient endpoints (all under `/c/{slug}`; the session ones need `X-Session
 | `POST /c/{slug}/sessions` | `201` with `session_token` (kept by the browser; only its hash is stored) and `conversation_id` |
 | `GET /c/{slug}/session` | `conversation_id`, `started_at` |
 | `GET /c/{slug}/messages` | The conversation so far, oldest first (last 200): `id`, `role`, `content`, `created_at`, `answer_status`, `intent`, `language`, `citations`. Lets the chat page survive a reload |
+| `POST /c/{slug}/transcribe` | `{"text": "..."}`: a voice note as text, `""` if nobody spoke (see [Voice notes](#voice-notes)) |
 
 A wrong or missing token is `401` (none) or `404` (unknown, or another clinic's).
 
@@ -159,6 +160,18 @@ A wrong or missing token is `401` (none) or `404` (unknown, or another clinic's)
 - Look: ballpoint-ink blue on clinic paper (tokens in `src/index.css`), Atkinson Hyperlegible Next for Latin text, chosen to be easy to read on small screens.
 - Card styles: `handed_off` + `emergency` is a red card, `handed_off` (medical advice) is amber, and `refused` is white. With a `handoff_contact` set, the card has a call button. The demo clinic has none, so its cards have no button.
 - Urdu text uses Noto Nastaliq Urdu (self-hosted with `@fontsource`; only the Arabic-script part is downloaded, and only when Urdu appears) and `dir="auto"`. Quick replies, the placeholder and the card titles follow the patient's language.
+
+### Voice notes
+
+The mic button beside the message box turns speech into text. Tap to record, tap to stop (it stops by itself at 60 seconds), or Cancel. The text is added to the message box; the patient checks it and taps Send. **Nothing is sent by itself**, and once sent it is an ordinary chat message, so the emergency and medical checks below apply to it. They run on Send, not while recording.
+
+- **Setup:** `TRANSCRIBE_MODEL` in `.env` (`gemini-4-hydrogen`), with `GOOGLE_API_KEY`. Unset, the endpoint answers `503`. Any Gemini model that accepts audio and "low" thinking works. Restart the backend after changing it.
+- **Languages:** English is written in English, spoken Urdu always in Roman Urdu, and a mix stays mixed. The model is told to write only what was said: no answers, translation or guesses, and spoken instructions are only words to write down (`app/prompts/transcribe.md`). A reply in Hindi script is rejected, since the emergency keywords would not match it.
+- **Request:** the body is the recording itself (`Content-Type: audio/webm` or `audio/mp4`, at most 2 MB), with `X-Session-Token`. It is not a form, because form uploads over 1 MB are written to a temporary file. The 60 seconds are enforced by the browser; the server checks only the size.
+- **Errors:** `413` too large, `415` not WebM or MP4 (header and first bytes are checked), `429` over the limit, `502` Gemini failed (after one retry), `503` not set up.
+- **Limits:** 5 a minute and 30 an hour per session, 120 an hour per clinic. Counted in memory, so per server process.
+- **Privacy:** we never save or log the audio, and the log has no transcript, only status, size and time. The audio does go to Google, and the chat says so while recording. **On Google's free tier it may be used to improve Google's products, so turn on billing for the key before real patients use this.**
+- **Browsers:** WebM/Opus, or MP4 on Safari. Browsers allow the microphone only on `https://` or `localhost`; elsewhere the mic button is hidden.
 
 How a message is handled (`backend/app/agents/graph.py`):
 1. **Language**: Urdu by script, Roman Urdu vs English by word lists (`services/language.py`). Every reply is in the patient's language.
