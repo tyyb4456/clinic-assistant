@@ -72,7 +72,8 @@ const hero: SceneSetup = {
         }
         mascot.look = still ? { x: -0.15, y: 0 } : { x: pointer.x, y: pointer.y }
         if (still) mascot.armL.rotation.z = -1.95
-        else if (t > 0) mascot.update(t, dt)
+        // The first frame and the still picture hold the pose: no time passes in them
+        mascot.update(t, still || t === 0 ? 0 : dt)
         mascot.root.position.y = -0.25 + bob(t, 5, 0.07)
         shadow.material.opacity = 0.3 - bob(t, 5, 0.05)
 
