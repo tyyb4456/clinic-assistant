@@ -21,7 +21,7 @@ export function ChooseClinicPage() {
       <div className="max-w-sm text-center">
         <h1 className="text-2xl font-extrabold tracking-[-0.02em] text-clay-ink">Choose your clinic</h1>
         <p className="mt-2 text-sm leading-relaxed text-clay-muted">
-          Each clinic is an organization. Pick the one you work at; ask the clinic owner for an invite if it isn't listed.
+          Not listed? Ask the clinic owner for an invite.
         </p>
       </div>
       {hasTask ? (

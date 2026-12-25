@@ -12,9 +12,9 @@ function AuthShell({ children }: { children: ReactNode }) {
       <div className="absolute top-4 right-4 z-10 lg:top-8 lg:right-8">
         <ThemeToggle />
       </div>
-      <div className="hidden flex-col justify-between overflow-hidden rounded-[32px] bg-clay-mint p-10 lg:flex xl:p-14">
+      <div className="hidden flex-col justify-between overflow-hidden rounded-3xl bg-clay-cream p-10 shadow-clay lg:flex xl:p-14">
         <p className="max-w-md text-[clamp(1.75rem,2.6vw,2.5rem)] leading-[1.12] font-extrabold tracking-[-0.025em] text-balance text-clay-ink">
-          Your documents, your patients' questions and how well they were answered.
+          Your front desk, behind the scenes.
         </p>
         <Scene3D scene="greet" label="" className="mx-auto h-[min(60dvh,34rem)] w-full" />
       </div>

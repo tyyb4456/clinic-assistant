@@ -6,7 +6,7 @@ export type Theme = 'light' | 'dark'
 const STORAGE_KEY = 'theme'
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 /** Browser chrome colour (mobile address bar) for each theme: the clay canvas. */
-const THEME_COLOR: Record<Theme, string> = { light: '#f7f5ef', dark: '#0f1f1b' }
+const THEME_COLOR: Record<Theme, string> = { light: '#f5f4f0', dark: '#121210' }
 
 function stored(): Theme | null {
   try {
@@ -17,9 +17,12 @@ function stored(): Theme | null {
   }
 }
 
-/** The patient's own choice if they made one, else their device setting. */
+/** The patient chat follows the device; the landing page and admin start dark. */
+const isChat = () => /^\/(c|chat)(\/|$)/.test(window.location.pathname)
+
+/** The person's own choice if they made one, else the page's default. */
 function resolve(): Theme {
-  return stored() ?? (window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light')
+  return stored() ?? (isChat() && !window.matchMedia(DARK_QUERY).matches ? 'light' : 'dark')
 }
 
 function apply(theme: Theme) {
@@ -48,6 +51,12 @@ function subscribe(listener: () => void) {
     listeners.delete(listener)
     media.removeEventListener('change', onSystem)
   }
+}
+
+/** Call after a route change: the two sides of the site have different defaults. */
+export function syncTheme() {
+  const next = resolve()
+  if (next !== current) set(next)
 }
 
 export function useTheme() {

@@ -35,7 +35,7 @@ export function MessageBubble({ message, text, first, clinicName, handoffContact
   return <Answer message={message} text={text} clinicName={clinicName} />
 }
 
-/** The patient's question: a sky-blue clay bubble on the right. Each question opens a new exchange. */
+/** The patient's question: a green clay bubble on the right. Each question opens a new exchange. */
 function Question({ message, text, first, onRetry }: { message: ChatMessage; text: ChatText; first: boolean; onRetry?: () => void }) {
   const failed = message.delivery === 'failed'
   const sending = message.delivery === 'sending'
@@ -43,7 +43,7 @@ function Question({ message, text, first, onRetry }: { message: ChatMessage; tex
     <div className={`flex flex-col items-end ${first ? 'mt-2' : 'mt-7'}`}>
       <div
         className={`bubble-in max-w-[85%] origin-bottom-right rounded-[22px] rounded-br-lg px-4.5 py-3 text-[16px] text-clay-ink shadow-bubble sm:max-w-[72%] ${
-          failed ? 'bg-clay-surface ring-1 ring-stamp/40' : 'bg-clay-bubble-sky'
+          failed ? 'bg-clay-surface ring-1 ring-stamp/40' : 'bg-clay-bubble-mine'
         }`}
       >
         <MessageText content={message.content} />
@@ -76,18 +76,14 @@ function Question({ message, text, first, onRetry }: { message: ChatMessage; tex
 }
 
 /**
- * The clinic's answer: a butter-cream clay bubble on the left, with its sources as chips inside.
- * A reply without sources ("not in the documents") sits on plain white instead.
+ * The clinic's answer: a neutral clay bubble on the left, with its sources as chips inside.
  */
 function Answer({ message, text, clinicName }: { message: ChatMessage; text: ChatText; clinicName: string }) {
   const sources = message.answerStatus === 'answered' ? (message.citations ?? []) : []
-  const sourced = sources.length > 0 || message.streaming
   return (
     <article className="mt-4 flex" aria-label={clinicName} dir={hasUrduScript(message.content) ? 'rtl' : undefined}>
       <div
-        className={`bubble-in max-w-[92%] origin-bottom-left rounded-[22px] rounded-es-lg px-4.5 py-3 shadow-bubble sm:max-w-[80%] ${
-          sourced ? 'bg-clay-butter' : 'bg-clay-surface'
-        }`}
+        className={`bubble-in max-w-[92%] origin-bottom-left rounded-[22px] rounded-es-lg px-4.5 py-3 shadow-bubble sm:max-w-[80%] bg-clay-bubble`}
       >
         <div className="text-[16px] text-clay-ink">
           <MessageText content={message.content} streaming={message.streaming} relaxed />

@@ -54,7 +54,8 @@ export function DocumentTable({ documents, onReplace, onDelete, onRetry, busyId 
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
-        <thead className="border-b border-gray-200 text-sm text-gray-600">
+        {/* Phones: each row wraps, name and status first, actions under them */}
+        <thead className="border-b border-gray-200 text-sm text-gray-600 max-sm:sr-only">
           <tr>
             <th scope="col" className="py-3 pr-3 pl-5 font-medium">Document</th>
             <th scope="col" className="hidden px-3 py-3 font-medium sm:table-cell">Category</th>
@@ -65,13 +66,13 @@ export function DocumentTable({ documents, onReplace, onDelete, onRetry, busyId 
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100">
+        <tbody className="divide-y divide-gray-100 max-sm:block">
           {rows.map((doc) => {
             const next = replacing.get(doc.id)
             const busy = busyId === doc.id || (next !== undefined && busyId === next.id)
             return (
-              <tr key={doc.id} className="align-top">
-                <td className="py-3.5 pr-3 pl-5">
+              <tr key={doc.id} className="align-top max-sm:flex max-sm:flex-wrap max-sm:items-start">
+                <td className="py-3.5 pr-3 pl-5 max-sm:min-w-0 max-sm:flex-1 max-sm:pb-1 max-sm:break-words">
                   <div className="font-medium text-gray-900">{doc.title}</div>
                   <div className="mt-0.5 text-xs text-gray-500">
                     {doc.original_filename}
@@ -84,12 +85,12 @@ export function DocumentTable({ documents, onReplace, onDelete, onRetry, busyId 
                   {next && <ReplacementLine next={next} onRetry={onRetry} onDiscard={onDelete} busy={busy} />}
                 </td>
                 <td className="hidden px-3 py-3.5 text-gray-700 sm:table-cell">{CATEGORY_LABEL[doc.category]}</td>
-                <td className="px-3 py-3.5">
+                <td className="px-3 py-3.5 max-sm:pr-5">
                   <StatusBadge status={doc.status} />
                 </td>
                 <td className="hidden px-3 py-3.5 whitespace-nowrap text-gray-600 md:table-cell">{formatWhen(doc.created_at)}</td>
-                <td className="py-3 pr-5 pl-3">
-                  <div className="flex flex-col items-end justify-end gap-2 sm:flex-row sm:items-start">
+                <td className="py-3 pr-5 pl-3 max-sm:basis-full max-sm:pt-1">
+                  <div className="flex justify-end gap-2">
                     {doc.status === 'failed' && (
                       <Button size="sm" onClick={() => onRetry(doc)} disabled={busy}>
                         Retry

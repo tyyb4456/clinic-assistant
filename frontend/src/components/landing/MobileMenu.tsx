@@ -50,7 +50,7 @@ export function MobileMenu({ id, open, links, active, demo, pilot, onClose }: Pr
                   onClick={onClose}
                   aria-current={active === link.id ? 'location' : undefined}
                   className={`flex min-h-12 items-center rounded-2xl px-4 text-[17px] font-bold text-clay-ink ${
-                    active === link.id ? 'bg-clay-mint shadow-clay' : 'hover:bg-clay-canvas'
+                    active === link.id ? 'bg-clay-mint' : 'hover:bg-clay-canvas'
                   }`}
                 >
                   {link.label}

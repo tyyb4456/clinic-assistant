@@ -7,7 +7,6 @@ import { Hero } from '../components/landing/Hero'
 import { HowItWorks } from '../components/landing/HowItWorks'
 import { Navbar } from '../components/landing/Navbar'
 import { Pilot } from '../components/landing/Pilot'
-import { SafeBySection } from '../components/landing/SafeBySection'
 
 const TITLE = 'ClinicDesk AI: your clinic front desk, answering 24/7'
 
@@ -36,7 +35,6 @@ export default function LandingPage() {
             <Hero />
             <HowItWorks />
             <Features />
-            <SafeBySection />
             <Pilot />
             <FinalCTA />
           </main>

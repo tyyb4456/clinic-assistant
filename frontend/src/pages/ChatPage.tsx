@@ -1,12 +1,11 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { Link, useParams } from 'react-router'
-import type { Language } from '../api/patient'
 import { ChatDock } from '../components/chat/ChatDock'
 import { ChatHeader } from '../components/chat/ChatHeader'
 import { ChatInput } from '../components/chat/ChatInput'
 import { ChatWindow } from '../components/chat/ChatWindow'
-import { QuickReplyPills, Welcome } from '../components/chat/QuickReplies'
-import { CHAT_TEXT, isLanguage } from '../components/chat/chatText'
+import { Welcome } from '../components/chat/Welcome'
+import { CHAT_TEXT } from '../components/chat/chatText'
 import { LostLayout } from '../components/LostLayout'
 import { useChat } from '../hooks/useChat'
 
@@ -22,7 +21,6 @@ const CARD = 'relative mx-auto flex h-full max-w-4xl min-w-0 flex-col overflow-h
 
 function ClinicChat({ slug }: { slug: string }) {
   const { clinic, loadState, messages, busy, waiting, send, retry, reload, transcribe } = useChat(slug)
-  const [picked, setPicked] = useState<{ language: Language; at: number } | null>(null)
 
   useEffect(() => {
     if (clinic) document.title = `${clinic.name} · Chat`
@@ -38,7 +36,7 @@ function ClinicChat({ slug }: { slug: string }) {
           <button
             type="button"
             onClick={reload}
-            className="min-h-12 rounded-full bg-[linear-gradient(180deg,#c4ead8_0%,#93d3b8_100%)] px-6 text-sm font-bold text-[#123f33] shadow-clay-mint active:scale-[0.97]"
+            className="min-h-12 rounded-full bg-clay-action px-6 text-sm font-bold text-clay-on-action shadow-clay-mint active:scale-[0.97]"
           >
             Try again
           </button>
@@ -48,13 +46,7 @@ function ClinicChat({ slug }: { slug: string }) {
   }
   if (loadState === 'loading' || !clinic) return <ChatSkeleton />
 
-  // UI language: whichever came last, the patient's pick or the language of a message; else the clinic's
-  const spoken = messages.slice(picked?.at ?? 0).findLast((m) => isLanguage(m.language))?.language
-  const language: Language = isLanguage(spoken)
-    ? spoken
-    : (picked?.language ?? (isLanguage(clinic.default_language) ? clinic.default_language : 'en'))
-
-  const text = CHAT_TEXT[language]
+  const text = CHAT_TEXT.en
 
   return (
     <div className={BACKDROP}>
@@ -64,21 +56,17 @@ function ClinicChat({ slug }: { slug: string }) {
             busy={busy}
             contact={clinic.handoff_contact}
             text={text}
-            language={language}
-            onLanguage={(next) => setPicked({ language: next, at: messages.length })}
           />
           <ChatWindow
             messages={messages}
             waiting={waiting}
-            language={language}
             clinicName={clinic.name}
             handoffContact={clinic.handoff_contact}
             onRetry={retry}
           >
-            {messages.length === 0 && <Welcome language={language} clinicName={clinic.name} />}
+            {messages.length === 0 && <Welcome onPick={send} disabled={busy} />}
           </ChatWindow>
           <ChatDock>
-            <QuickReplyPills language={language} onPick={send} disabled={busy} />
             <ChatInput
               placeholder={text.placeholder}
               disclaimer={text.disclaimer}
@@ -104,8 +92,9 @@ function ChatSkeleton() {
               <div className="h-3 w-32 animate-pulse rounded-full bg-clay-cream-deep/70" />
             </div>
           </div>
-          <div className="flex flex-col gap-4 px-4 pt-6 sm:px-7">
-            <div className="h-20 w-full max-w-md animate-pulse rounded-[22px] bg-clay-butter" />
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4">
+            <div className="h-10 w-64 animate-pulse rounded-full bg-clay-cream-deep" />
+            <div className="h-4 w-52 animate-pulse rounded-full bg-clay-cream-deep/70" />
           </div>
         </div>
     </div>

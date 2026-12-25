@@ -100,7 +100,7 @@ export function HowItWorks() {
               >
                 <span
                   aria-hidden="true"
-                  className="grid size-12 shrink-0 place-items-center self-center rounded-full bg-clay-cream-deep text-lg font-extrabold text-clay-ink transition-colors duration-300 group-aria-[current=step]:bg-clay-mint-strong group-aria-[current=step]:text-[#123f33] lg:size-16 lg:text-2xl"
+                  className="grid size-12 shrink-0 place-items-center self-center rounded-full bg-clay-cream-deep text-lg font-extrabold text-clay-ink transition-colors duration-300 group-aria-[current=step]:bg-clay-mint-strong group-aria-[current=step]:text-clay-on-action lg:size-16 lg:text-2xl"
                 >
                   {index + 1}
                 </span>

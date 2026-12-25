@@ -7,7 +7,7 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
 /** Clay buttons, as on the landing page: mint primary (same in both themes), raised cream secondary. */
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'bg-[linear-gradient(180deg,#c4ead8_0%,#93d3b8_100%)] font-bold text-[#123f33] shadow-clay-mint hover:brightness-[1.03] disabled:opacity-55 disabled:shadow-none',
+    'bg-clay-action font-bold text-clay-on-action shadow-clay-mint hover:brightness-[1.03] disabled:opacity-55 disabled:shadow-none',
   secondary:
     'bg-clay-surface text-clay-ink shadow-clay ring-1 ring-clay-cream-deep hover:shadow-clay-lg disabled:text-gray-400 disabled:shadow-none',
   danger: 'bg-clay-surface text-red-700 shadow-clay ring-1 ring-red-200 hover:bg-red-50 disabled:text-red-300 disabled:shadow-none',
@@ -53,10 +53,10 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-[26px] leading-tight font-extrabold tracking-[-0.02em] text-clay-ink">{title}</h1>
-        {description && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-clay-muted">{description}</p>}
+        <h1 className="text-[clamp(2rem,4vw,2.75rem)] leading-[1.05] font-extrabold tracking-[-0.03em] text-clay-ink">{title}</h1>
+        {description && <p className="mt-2 max-w-2xl text-base leading-relaxed text-clay-muted">{description}</p>}
       </div>
       {actions}
     </header>
@@ -86,5 +86,5 @@ export function OwnerOnlyNotice({ children }: { children: ReactNode }) {
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-[24px] bg-clay-cream shadow-clay ${className}`}>{children}</section>
+  return <section className={`rounded-3xl bg-clay-cream shadow-clay ${className}`}>{children}</section>
 }

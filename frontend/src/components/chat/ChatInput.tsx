@@ -92,7 +92,7 @@ export function ChatInput({ placeholder, disclaimer, disabled, onSend, voiceText
           type="submit"
           disabled={!canSend}
           aria-label="Send"
-          className="grid size-13 shrink-0 place-items-center rounded-full bg-[linear-gradient(180deg,#c4ead8_0%,#93d3b8_100%)] text-[#123f33] shadow-clay-mint transition-[transform,box-shadow] duration-150 ease-out active:scale-95 disabled:bg-none disabled:bg-clay-cream-deep disabled:text-clay-muted/70 disabled:shadow-none"
+          className="grid size-13 shrink-0 place-items-center rounded-full bg-clay-action text-clay-on-action shadow-clay-mint transition-[transform,box-shadow] duration-150 ease-out active:scale-95 disabled:bg-none disabled:bg-clay-cream-deep disabled:text-clay-muted/70 disabled:shadow-none"
         >
           <svg viewBox="0 0 24 24" className="size-6 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M21 3 10 14M21 3l-7 18-4-7-7-4z" />

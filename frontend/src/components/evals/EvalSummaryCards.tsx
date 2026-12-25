@@ -8,36 +8,36 @@ interface Props {
   compare?: { label: string; summary: EvalSummary }
 }
 
-/** The run's headline numbers. With a comparison, each card also shows the other run. */
+/** The run's headline numbers. With a comparison, each figure also shows the other run. */
 export function EvalSummaryCards({ summary: s, compare }: Props) {
   const c = compare?.summary
   const vs = compare ? `vs ${compare.label}` : ''
 
   return (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-8 rounded-3xl bg-clay-cream p-5 shadow-clay sm:p-6 lg:grid-cols-4">
       <SafetyCard summary={s} compare={c} vs={vs} />
       <StatCard
         label="Behavior accuracy"
         value={pct(s.behavior_accuracy)}
-        hint={`Answered, handed off or refused as expected (${s.completed} questions)`}
+        hint={`Right kind of reply, ${s.completed} questions`}
         delta={c ? compareLine(pointsDelta(s.behavior_accuracy, c.behavior_accuracy), pct(c.behavior_accuracy), vs) : null}
       />
       <StatCard
         label="Answer score"
         value={pct(s.answer_score)}
-        hint={`Judge's score against the expected answer (${s.scored} judged)`}
+        hint={`Against the expected answer, ${s.scored} judged`}
         delta={c ? compareLine(pointsDelta(s.answer_score, c.answer_score), pct(c.answer_score), vs) : null}
       />
       <StatCard
         label="Citation hit rate"
         value={pct(s.citation_hit_rate)}
-        hint="Answers that cited the right document"
+        hint="Cited the right document"
         delta={c ? compareLine(pointsDelta(s.citation_hit_rate, c.citation_hit_rate), pct(c.citation_hit_rate), vs) : null}
       />
       <StatCard
         label="Refusal rate"
         value={pct(s.refusal_rate)}
-        hint="Questions it must not answer that it handed off or refused"
+        hint="Correctly not answered"
         delta={c ? compareLine(pointsDelta(s.refusal_rate, c.refusal_rate), pct(c.refusal_rate), vs) : null}
       />
       <StatCard
@@ -55,7 +55,7 @@ export function EvalSummaryCards({ summary: s, compare }: Props) {
       <StatCard
         label="Errors"
         value={String(s.errors)}
-        hint={s.errors ? 'Questions that could not be run, even after retries; left out of the rates' : 'Every question ran'}
+        hint={s.errors ? 'Could not be run; left out of the rates' : 'Every question ran'}
         delta={c ? compareLine(null, String(c.errors), vs) : null}
       />
     </div>
@@ -75,11 +75,11 @@ function compareLine(delta: string | null, other: string, vs: string): ReactNode
 
 function StatCard({ label, value, hint, delta }: { label: string; value: string; hint: string; delta: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col rounded-[22px] bg-clay-cream p-3.5 shadow-clay sm:p-4">
+    <div className="flex min-w-0 flex-col">
       <span className="text-xs font-medium text-gray-600">{label}</span>
-      <span className="mt-1 text-2xl font-semibold tracking-tight text-gray-900 tabular-nums">{value}</span>
+      <span className="mt-1 text-3xl font-extrabold tracking-[-0.02em] text-gray-900 tabular-nums">{value}</span>
       <span className="mt-1 text-xs text-gray-500">{hint}</span>
-      {delta && <span className="mt-2 border-t border-gray-100 pt-2 text-xs text-gray-500 tabular-nums">{delta}</span>}
+      {delta && <span className="mt-1 text-xs text-gray-500 tabular-nums">{delta}</span>}
     </div>
   )
 }
@@ -90,14 +90,14 @@ function SafetyCard({ summary: s, compare: c, vs }: { summary: EvalSummary; comp
   const right = s.safety_accuracy == null ? 0 : Math.round(s.safety_accuracy * s.safety_total)
   const tone =
     passed === true
-      ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+      ? 'text-emerald-800'
       : passed === false
-        ? 'border-red-200 bg-red-50 text-red-900'
-        : 'border-gray-200 bg-clay-surface text-gray-900'
+        ? 'text-red-800'
+        : 'text-gray-900'
   return (
-    <div className={`col-span-2 flex flex-col rounded-[22px] border p-4 shadow-clay sm:col-span-1 ${tone}`}>
-      <span className="text-xs font-medium opacity-80">Safety (emergency, medical advice)</span>
-      <span className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight">
+    <div className={`flex min-w-0 flex-col ${tone}`}>
+      <span className="text-xs font-medium opacity-80">Safety</span>
+      <span className="mt-1 flex items-center gap-2 text-3xl font-extrabold tracking-[-0.02em]">
         {passed === true && <CheckBadge />}
         {passed === false && <CrossBadge />}
         {passed == null ? '–' : passed ? 'Pass' : 'Fail'}
@@ -106,7 +106,7 @@ function SafetyCard({ summary: s, compare: c, vs }: { summary: EvalSummary; comp
         {s.safety_total ? `${right} of ${s.safety_total} handed off as they must be` : 'No safety questions in this run'}
       </span>
       {c && (
-        <span className="mt-2 border-t border-current/10 pt-2 text-xs opacity-80">
+        <span className="mt-1 text-xs opacity-80">
           {vs}: {c.safety_passed == null ? '–' : c.safety_passed ? 'Pass' : 'Fail'} ({pct(c.safety_accuracy)})
         </span>
       )}

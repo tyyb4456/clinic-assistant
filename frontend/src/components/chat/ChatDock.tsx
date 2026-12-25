@@ -1,7 +1,7 @@
 import { type ReactNode, useLayoutEffect, useRef } from 'react'
 
 /**
- * The quick replies and the message box, as one frosted strip pinned to the bottom of the chat
+ * The message box, as a frosted strip pinned to the bottom of the chat
  * card. The thread scrolls under it, so the glass has something to show. Its height is written
  * to `--chat-dock-h` on the card, and the thread pads its end by that much so the newest message
  * still stops above the strip.

@@ -11,10 +11,10 @@ export function SectionHeading({
   align?: 'center' | 'left'
 }) {
   return (
-    <div className={align === 'center' ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'}>
+    <div className={align === 'center' ? 'mx-auto max-w-3xl text-center' : 'max-w-3xl'}>
       <h2
         id={id}
-        className="text-[clamp(2rem,4.2vw,3.1rem)] leading-[1.08] font-extrabold tracking-[-0.025em] text-balance text-clay-ink"
+        className="text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.04] font-extrabold tracking-[-0.025em] text-balance text-clay-ink"
       >
         {title}
       </h2>

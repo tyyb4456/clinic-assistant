@@ -12,7 +12,7 @@ const TABS: { value: UnansweredStatus; label: string; emptyTitle: string; empty?
     value: 'open',
     label: 'Open',
     emptyTitle: 'Nothing to answer',
-    empty: "When patients ask something the documents don't cover, it shows up here.",
+    empty: "New questions show up here.",
   },
   { value: 'resolved', label: 'Resolved', emptyTitle: 'No resolved questions yet' },
   { value: 'ignored', label: 'Ignored', emptyTitle: 'No ignored questions' },
@@ -44,7 +44,7 @@ export function UnansweredPage() {
     <>
       <PageHeader
         title="Unanswered questions"
-        description="Questions patients asked that the documents don't answer, most asked first. Add the missing information to a document, then mark the question resolved."
+        description="What patients asked that your documents don't cover."
       />
 
       <div className="flex flex-col gap-4">
@@ -153,7 +153,7 @@ function ResolveDialog({
           ))}
         </select>
       </label>
-      <p className="mt-3 text-xs text-gray-500">If a patient asks it again and it still can't be answered, it comes back to Open.</p>
+      <p className="mt-3 text-xs text-gray-500">If it still can't be answered next time, it comes back to Open.</p>
     </Dialog>
   )
 }

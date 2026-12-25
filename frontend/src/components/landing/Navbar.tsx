@@ -13,7 +13,6 @@ const COPY = {
   links: [
     { label: 'How it works', href: `#${SECTION.howItWorks}`, id: SECTION.howItWorks },
     { label: 'Features', href: `#${SECTION.features}`, id: SECTION.features },
-    { label: 'Safety', href: `#${SECTION.safety}`, id: SECTION.safety },
     { label: 'Pilot', href: `#${SECTION.pilot}`, id: SECTION.pilot },
   ] satisfies NavLink[],
   demo: { label: 'Live demo', to: SITE.demoUrl },
@@ -29,7 +28,7 @@ const SECTION_IDS = COPY.links.map((link) => link.id)
 /**
  * Floating clay bar. Slides away while scrolling down and back on scroll up; stays put while the
  * mobile menu is open or anything in it has keyboard focus. Desktop layout from lg: below that the
- * four links and two buttons do not fit on one line, so the hamburger takes over.
+ * three links and two buttons do not fit on one line, so the hamburger takes over.
  */
 export function Navbar() {
   const reduce = useReducedMotion()
@@ -109,7 +108,7 @@ export function Navbar() {
                     {current && (
                       <m.span
                         layoutId="nav-active-pill"
-                        className="absolute inset-0 rounded-full bg-clay-mint shadow-clay"
+                        className="absolute inset-0 rounded-full bg-clay-mint"
                         transition={{ type: 'spring', duration: 0.4, bounce: 0.15 }}
                         aria-hidden="true"
                       />
