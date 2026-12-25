@@ -13,9 +13,7 @@ const COPY = {
     name: 'Your name',
     contact: 'Email or WhatsApp number',
     doctors: 'Number of doctors',
-    message: 'Message',
   },
-  optional: 'optional',
   doctorsPlaceholder: 'Choose',
   doctorOptions: ['1', '2-5', '6+'] as DoctorCount[],
   contactHint: 'For example name@clinic.com or +92\u00a0300\u00a01234567',
@@ -29,7 +27,6 @@ const COPY = {
     name: 'Enter your name.',
     contact: 'Enter an email address or a WhatsApp number with at least 10 digits.',
     doctors: 'Choose how many doctors work at your clinic.',
-    message: 'Keep the message under 1,000 characters.',
   },
 }
 
@@ -37,8 +34,8 @@ type Field = keyof typeof COPY.fields
 type Values = Record<Field, string>
 type Errors = Partial<Record<Field, string>>
 
-const EMPTY: Values = { clinicName: '', name: '', contact: '', doctors: '', message: '' }
-const ORDER: Field[] = ['clinicName', 'name', 'contact', 'doctors', 'message']
+const EMPTY: Values = { clinicName: '', name: '', contact: '', doctors: '' }
+const ORDER: Field[] = ['clinicName', 'name', 'contact', 'doctors']
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const PHONE = /^\+?\d{10,15}$/ // after removing spaces, dashes, dots and brackets
@@ -50,7 +47,6 @@ function validate(values: Values): Errors {
   const contact = values.contact.trim()
   if (!EMAIL.test(contact) && !PHONE.test(contact.replace(/[\s\-.()]/g, ''))) errors.contact = COPY.errors.contact
   if (!COPY.doctorOptions.includes(values.doctors as DoctorCount)) errors.doctors = COPY.errors.doctors
-  if (values.message.length > 1000) errors.message = COPY.errors.message
   return errors
 }
 
@@ -95,7 +91,6 @@ export function PilotForm() {
       name: values.name.trim(),
       contact: values.contact.trim(),
       doctors: values.doctors as DoctorCount,
-      message: values.message.trim() || undefined,
     }
     try {
       await submitPilotRequest(request)
@@ -168,19 +163,6 @@ export function PilotForm() {
                     </select>
                   )}
                 </FieldShell>
-                <div className="sm:col-span-2">
-                  <FieldShell field="message" errors={errors} optional>
-                    {(props) => (
-                      <textarea
-                        {...props}
-                        rows={4}
-                        value={values.message}
-                        onChange={(event) => update('message', event.target.value)}
-                        className={`${INPUT} min-h-28 resize-y py-3`}
-                      />
-                    )}
-                  </FieldShell>
-                </div>
               </div>
 
               {/* Honeypot: hidden from people and screen readers, filled in only by bots */}
@@ -211,7 +193,7 @@ export function PilotForm() {
 }
 
 const INPUT =
-  'block min-h-12 w-full rounded-2xl border border-transparent bg-clay-surface px-4 text-base text-clay-ink shadow-clay-inset outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-clay-muted/70 focus-visible:border-clay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay-deep aria-[invalid=true]:border-clay-danger'
+  'block min-h-12 w-full rounded-2xl border border-clay-cream-deep bg-clay-surface px-4 text-base text-clay-ink shadow-clay-inset outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-clay-muted/70 focus-visible:border-clay-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-clay-deep aria-[invalid=true]:border-clay-danger'
 
 interface ControlProps {
   id: string
@@ -226,13 +208,11 @@ function FieldShell({
   field,
   errors,
   hint,
-  optional = false,
   children,
 }: {
   field: Field
   errors: Errors
   hint?: string
-  optional?: boolean
   children: (props: ControlProps) => ReactNode
 }) {
   const id = `pilot-${field}-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
@@ -242,9 +222,8 @@ function FieldShell({
     <div>
       <label htmlFor={id} className="mb-1.5 block text-sm font-bold text-clay-ink">
         {COPY.fields[field]}
-        {optional && <span className="font-normal text-clay-muted"> ({COPY.optional})</span>}
       </label>
-      {children({ id, name: field, 'aria-invalid': Boolean(error), 'aria-describedby': describedBy, required: !optional })}
+      {children({ id, name: field, 'aria-invalid': Boolean(error), 'aria-describedby': describedBy, required: true })}
       {hint && (
         <p id={`${id}-hint`} className="mt-1.5 text-sm text-clay-muted">
           {hint}

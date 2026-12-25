@@ -20,39 +20,37 @@
   --color-chat-bg: var(--color-paper);
   --color-notice: #fdf4c5;
   /* Eval dashboard: the run compared against */
-  --color-compare: #c2410c;
+  --color-compare: #8a867d;
 
   --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
   /* Urdu script only (the font file covers Arabic-script letters); Latin falls back */
   --font-urdu: "Noto Nastaliq Urdu", "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* Clay (landing page and patient chat). Light values here; dark ones in [data-theme='dark'] below */
-  --color-clay-canvas: #f7f5ef;
-  --color-clay-canvas-alt: #fbf8f2;
-  --color-clay-cream: #fffaf1;
-  --color-clay-cream-deep: #f1e8d6;
-  --color-clay-surface: #ffffff; /* raised fields, chips, plain bubbles */
-  --color-clay-mint: #cdeadc;
-  --color-clay-mint-strong: #96d4b9;
-  --color-clay-sky: #d6e6f6;
+  /*
+   * Clay (landing page, patient chat, admin): neutral surfaces and one green accent. Peach and red
+   * are for warnings and emergencies only. Light values here; dark ones in [data-theme='dark'] below
+   */
+  --color-clay-canvas: #f5f4f0;
+  --color-clay-cream: #fcfbf9; /* cards */
+  --color-clay-cream-deep: #e4e1d9; /* hairlines, resting markers */
+  --color-clay-surface: #ffffff; /* raised fields and chips */
+  --color-clay-well: #efede7; /* sunken areas inside a card */
+  --color-clay-bubble: #ebe9e2; /* the assistant's bubble */
+  --color-clay-bubble-mine: #cdf0e0; /* the patient's bubble */
+  --color-clay-mint: #d2f1e3; /* the accent as a tint */
+  --color-clay-mint-strong: #34d399; /* the accent */
+  --color-clay-deep: #0a6b4d; /* the accent as text */
+  --color-clay-on-action: #04231a; /* text on the main button */
+  --color-clay-ink: #1b1b18;
+  --color-clay-muted: #5d5a53;
   --color-clay-peach: #f9d8c6;
-  --color-clay-butter: #fbf2dc; /* the assistant's bubble */
-  --color-clay-bubble-sky: #cfe2f5; /* the patient's bubble */
-  --color-clay-ink: #17332f;
-  --color-clay-muted: #4a5f5b;
-  --color-clay-deep: #1f6b55;
-  /* Text on a tinted surface */
-  --color-clay-on-sky: #234a73;
   --color-clay-on-peach: #6e2f14;
-  --color-clay-on-butter: #6b4a12;
   --color-clay-caution-text: #7a4600;
   --color-clay-danger: #a23a17;
   --color-clay-emergency-bg: #fde9e4;
   --color-clay-emergency-text: #b42318;
-  /* Section washes */
-  --color-clay-safe-to: #e3f2ea;
-  --color-clay-cta-text: #2f4744;
-  --color-clay-glow-mint: rgb(205 234 220 / 0.7);
+  --color-clay-cta-text: #2f4a40; /* secondary text on the mint tint */
+  --color-clay-glow-mint: rgb(52 211 153 / 0.2);
 
   /*
    * Clay = light from above (inner top highlight), a soft inner bottom, then a wide, low outer
@@ -71,9 +69,6 @@
   --shadow-clay-mint:
     inset 0 2px 1px rgb(255 255 255 / 0.7), inset 0 -4px 8px rgb(18 63 51 / 0.12),
     0 2px 4px rgb(18 63 51 / 0.08), 0 12px 24px -10px var(--clay-mint-glow);
-  --shadow-clay-glass:
-    inset 0 0 0 1.5px rgb(255 255 255 / 0.5), inset 0 3px 5px rgb(18 63 51 / 0.22), inset 0 -5px 8px rgb(255 255 255 / 0.45),
-    0 2px 4px rgb(18 63 51 / 0.12), 0 12px 24px -10px var(--clay-mint-glow);
   --shadow-bubble:
     inset 0 2px 1px var(--clay-hi-soft), inset 0 -3px 6px var(--clay-lo),
     0 8px 18px -10px var(--clay-drop-lg);
@@ -90,55 +85,52 @@
 
 :root {
   --clay-hi: rgb(255 255 255 / 0.88);
-  --clay-hi-soft: rgb(255 255 255 / 0.75);
-  --clay-lo: rgb(23 51 47 / 0.06);
-  --clay-near: rgb(23 51 47 / 0.05);
-  --clay-drop: rgb(23 51 47 / 0.2);
-  --clay-drop-lg: rgb(23 51 47 / 0.28);
-  --clay-drop-xl: rgb(23 51 47 / 0.32);
-  --clay-inset: rgb(23 51 47 / 0.1);
-  --clay-mint-glow: rgb(31 107 85 / 0.5);
+  --clay-hi-soft: rgb(255 255 255 / 0.6);
+  --clay-lo: rgb(27 27 24 / 0.04);
+  --clay-near: rgb(27 27 24 / 0.05);
+  --clay-drop: rgb(27 27 24 / 0.16);
+  --clay-drop-lg: rgb(27 27 24 / 0.22);
+  --clay-drop-xl: rgb(27 27 24 / 0.28);
+  --clay-inset: rgb(27 27 24 / 0.08);
+  --clay-mint-glow: rgb(16 185 129 / 0.45);
 }
 
-/*
- * Clay at night: deep green-slate instead of cream, the same pastel accents dimmed so they glow
- * rather than shout. Only the clay pages (landing, patient chat) use these tokens; admin stays light.
- */
+/* Clay at night, the default for the landing page and admin: near-black, with the green as the only light */
 :root[data-theme='dark'] {
-  --color-clay-canvas: #0f1f1b;
-  --color-clay-canvas-alt: #122520;
-  --color-clay-cream: #172d28;
-  --color-clay-cream-deep: #2a4640;
-  --color-clay-surface: #1f3832;
-  --color-clay-mint: #24503f;
-  --color-clay-mint-strong: #5fbf9a;
-  --color-clay-sky: #223f5a;
-  --color-clay-peach: #553226;
-  --color-clay-butter: #343022;
-  --color-clay-bubble-sky: #24425e;
-  --color-clay-ink: #e6f0ec;
-  --color-clay-muted: #a3b8b2;
-  --color-clay-deep: #7dd3af;
-  --color-clay-on-sky: #c3dcf5;
+  --color-clay-canvas: #121210;
+  --color-clay-cream: #1f1f1c;
+  --color-clay-cream-deep: #35352f;
+  --color-clay-surface: #2a2a26;
+  --color-clay-well: #181816;
+  --color-clay-bubble: #2a2a26;
+  --color-clay-bubble-mine: #174534;
+  --color-clay-mint: #153a2c;
+  --color-clay-deep: #4ade9f;
+  --color-clay-ink: #eceae4;
+  --color-clay-muted: #a6a199;
+  --color-clay-peach: #4f2f23;
   --color-clay-on-peach: #f6c9b3;
-  --color-clay-on-butter: #f0d9a2;
   --color-clay-caution-text: #f5c98a;
   --color-clay-danger: #ff9e7d;
   --color-clay-emergency-bg: #4a2420;
   --color-clay-emergency-text: #ffb4a6;
-  --color-clay-safe-to: #133029;
-  --color-clay-cta-text: #cfe0da;
-  --color-clay-glow-mint: rgb(46 110 90 / 0.35);
+  --color-clay-cta-text: #bfd6cb;
+  --color-clay-glow-mint: rgb(52 211 153 / 0.17);
 
-  --clay-hi: rgb(255 255 255 / 0.07);
+  --clay-hi: rgb(255 255 255 / 0.08);
   --clay-hi-soft: rgb(255 255 255 / 0.05);
-  --clay-lo: rgb(0 0 0 / 0.22);
+  --clay-lo: rgb(0 0 0 / 0.25);
   --clay-near: rgb(0 0 0 / 0.25);
   --clay-drop: rgb(0 0 0 / 0.5);
   --clay-drop-lg: rgb(0 0 0 / 0.55);
   --clay-drop-xl: rgb(0 0 0 / 0.6);
-  --clay-inset: rgb(0 0 0 / 0.35);
-  --clay-mint-glow: rgb(95 191 154 / 0.35);
+  --clay-inset: rgb(0 0 0 / 0.4);
+  --clay-mint-glow: rgb(16 185 129 / 0.4);
+}
+
+/* The one main button's face, the same in both themes */
+@utility bg-clay-action {
+  background-image: linear-gradient(145deg, #45dba4 0%, #18b581 100%);
 }
 
 /*
@@ -148,46 +140,46 @@
  * use, so the override only reaches elements inside the admin wrapper.
  */
 .clay-admin {
-  --color-gray-50: #f8f3ea;
-  --color-gray-100: #f1e9db;
-  --color-gray-200: #e7dccb;
-  --color-gray-300: #d6c8b2;
-  --color-gray-400: #93a39e;
-  --color-gray-500: #5f736e;
-  --color-gray-600: #4a5f5b;
-  --color-gray-700: #344a46;
-  --color-gray-800: #233b37;
-  --color-gray-900: #17332f;
+  --color-gray-50: #f3f1ec;
+  --color-gray-100: #ebe9e2;
+  --color-gray-200: #e0ddd4;
+  --color-gray-300: #cbc7bc;
+  --color-gray-400: #96928a;
+  --color-gray-500: #66635c;
+  --color-gray-600: #5d5a53;
+  --color-gray-700: #45433d;
+  --color-gray-800: #2e2d29;
+  --color-gray-900: #1b1b18;
   /* The glass tabs' own greys, in clay */
   --color-neutral-500: var(--color-clay-muted);
   --color-neutral-900: var(--color-clay-ink);
-  --color-emerald-50: #e3f4ec;
-  --color-emerald-200: #b9e2cf;
-  --color-emerald-700: #1f6b55;
-  --color-emerald-800: #1a5a48;
-  --color-emerald-900: #134537;
-  /* The old blue accents: clay green here; this run's bars in mint */
+  --color-emerald-50: #e0f5eb;
+  --color-emerald-200: #ade4cc;
+  --color-emerald-700: #0a6b4d;
+  --color-emerald-800: #095c42;
+  --color-emerald-900: #084733;
+  /* The old blue accents: the green here; this run's bars in the accent */
   --color-chat-header: var(--color-clay-deep);
   --color-chat-send: var(--color-clay-mint-strong);
 }
 
 [data-theme='dark'] .clay-admin {
-  --color-gray-50: #1d3631;
-  --color-gray-100: #223d37;
-  --color-gray-200: #2c4842;
-  --color-gray-300: #3b5a53;
-  --color-gray-400: #7d948e;
-  --color-gray-500: #98ada7;
-  --color-gray-600: #a9bdb7;
-  --color-gray-700: #c3d3ce;
-  --color-gray-800: #d7e3df;
-  --color-gray-900: #e6f0ec;
+  --color-gray-50: #262622;
+  --color-gray-100: #2d2d28;
+  --color-gray-200: #37372f;
+  --color-gray-300: #4a4a42;
+  --color-gray-400: #85817a;
+  --color-gray-500: #a09b93;
+  --color-gray-600: #aeaaa1;
+  --color-gray-700: #c8c4bb;
+  --color-gray-800: #dad7cf;
+  --color-gray-900: #eceae4;
   --color-neutral-400: var(--color-clay-muted);
-  --color-emerald-50: #1d4236;
-  --color-emerald-200: #2f6652;
-  --color-emerald-700: #8fdcbb;
-  --color-emerald-800: #a6e6ca;
-  --color-emerald-900: #c3f0db;
+  --color-emerald-50: #153a2c;
+  --color-emerald-200: #22604a;
+  --color-emerald-700: #5fe0ad;
+  --color-emerald-800: #86e9c3;
+  --color-emerald-900: #b0f2d9;
   --color-red-50: #3f2220;
   --color-red-200: #6b3a35;
   --color-red-300: #8a4c45;
@@ -199,7 +191,7 @@
   --color-amber-700: #f3c97f;
   --color-amber-800: #f7d79c;
   --color-amber-900: #fae4b8;
-  --color-compare: #f08a4b;
+  --color-compare: #85817a;
 }
 
 /* Native controls and scrollbars follow the theme on the clay pages only */
@@ -209,7 +201,7 @@
 html[data-theme='dark']:has(#landing, .clay-scope) { background: var(--color-clay-canvas); }
 
 /* Text selection and the caret in the clay palette */
-#landing ::selection, .clay-scope ::selection { background: var(--color-clay-mint-strong); color: #123f33; }
+#landing ::selection, .clay-scope ::selection { background: var(--color-clay-mint-strong); color: var(--color-clay-on-action); }
 #landing, .clay-scope { caret-color: var(--color-clay-deep); }
 
 html {
@@ -270,7 +262,7 @@ dialog.clay-dialog[open] {
 }
 
 dialog.clay-dialog[open]::backdrop {
-  background: rgb(23 51 47 / 0.45);
+  background: rgb(18 18 16 / 0.55);
   animation: backdrop-in 260ms var(--ease-out-strong);
 }
 

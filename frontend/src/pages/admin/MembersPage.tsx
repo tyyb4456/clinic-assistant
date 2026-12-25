@@ -22,8 +22,8 @@ export function MembersPage() {
         title="Staff"
         description={
           me.data?.role === 'owner'
-            ? 'Invite staff by email, change roles or remove access. Admins are clinic owners; members are staff.'
-            : 'Who can sign in to this clinic. Only the clinic owner can invite or remove people.'
+            ? 'Admins are clinic owners; members are staff.'
+            : 'Only the clinic owner can invite or remove people.'
         }
       />
       <OrganizationProfile appearance={profileAppearance} />

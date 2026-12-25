@@ -1,8 +1,9 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense, useLayoutEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { ChatPage } from './pages/ChatPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { PageSpinner } from './components/admin/PageSpinner'
+import { syncTheme } from './theme/theme'
 
 // Staff only: Clerk and the admin pages load on first visit to /admin, never for patients
 const AdminRoot = lazy(() => import('./pages/admin/AdminRoot'))
@@ -12,9 +13,17 @@ const LandingPage = lazy(() => import('./pages/LandingPage'))
 /** The landing page's "Try the live demo" goes to /chat: this is the clinic it opens. */
 const DEMO_CLINIC_SLUG = 'demo-clinic'
 
+/** Landing and admin start dark, the patient chat follows the device: re-check when moving between them. */
+function RouteTheme() {
+  const { pathname } = useLocation()
+  useLayoutEffect(syncTheme, [pathname])
+  return null
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <RouteTheme />
       <Routes>
         <Route
           path="/"

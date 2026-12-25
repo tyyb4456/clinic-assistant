@@ -19,14 +19,14 @@
     <meta property="og:image:alt" content="The ClinicDesk AI mascot next to a chat window, with the headline: Your clinic's front desk, answering 24/7." />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <!-- Theme before first paint (no light flash): the saved choice, else the device setting. Same key as src/theme/theme.ts -->
+    <!-- Theme before first paint (no light flash): the saved choice, else dark, except the patient chat, which follows the device. Same rule as src/theme/theme.ts -->
     <script>
       (function () {
         var theme
         try { theme = localStorage.getItem('theme') } catch (e) {}
-        if (theme !== 'light' && theme !== 'dark') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        if (theme !== 'light' && theme !== 'dark') theme = /^\/(c|chat)(\/|$)/.test(location.pathname) && !matchMedia('(prefers-color-scheme: dark)').matches ? 'light' : 'dark'
         document.documentElement.dataset.theme = theme
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#0f1f1b' : '#f7f5ef')
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#121210' : '#f5f4f0')
       })()
     </script>
 

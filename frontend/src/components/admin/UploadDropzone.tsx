@@ -61,12 +61,12 @@ export function UploadDropzone({ onFile, disabled = false, compact = false }: Pr
         }}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
-        className={`flex flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed text-center transition-colors ${
+        className={`flex flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed text-center transition-colors ${
           compact ? 'px-4 py-6' : 'px-6 py-10'
         } ${
           dragging
             ? 'border-chat-header bg-emerald-50'
-            : 'border-gray-300 bg-clay-surface'
+            : 'border-gray-300'
         } ${disabled ? 'opacity-60' : ''}`}
       >
         <span
@@ -87,7 +87,7 @@ export function UploadDropzone({ onFile, disabled = false, compact = false }: Pr
           or drag it here
         </div>
         <p id={hintId} className="text-xs text-gray-500">
-          {compact ? `PDF, Word or text, up to ${MAX_UPLOAD_MB} MB` : `PDF, Word (.docx) or text, up to ${MAX_UPLOAD_MB} MB. Fee lists, doctor timings, test preparation, policies.`}
+          {compact ? `PDF, Word or text, up to ${MAX_UPLOAD_MB} MB` : `PDF, Word (.docx) or text, up to ${MAX_UPLOAD_MB} MB`}
         </p>
         <input
           ref={inputRef}

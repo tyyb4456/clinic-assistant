@@ -25,7 +25,7 @@ export function TypingBubble({ text, clinicName }: { text: ChatText; clinicName:
 
   return (
     <div className="mt-4 flex flex-col items-start" role="status" aria-live="polite" aria-label={`${clinicName}: ${text.working}`}>
-      <span className="bubble-in flex h-11 origin-bottom-left items-center gap-1.5 rounded-[22px] rounded-es-lg bg-clay-butter px-5 shadow-bubble" aria-hidden="true">
+      <span className="bubble-in flex h-11 origin-bottom-left items-center gap-1.5 rounded-[22px] rounded-es-lg bg-clay-bubble px-5 shadow-bubble" aria-hidden="true">
         {[0, 1, 2].map((i) => (
           <span key={i} className="typing-bounce size-2 rounded-full bg-clay-deep" style={{ animationDelay: `${i * 140}ms` }} />
         ))}

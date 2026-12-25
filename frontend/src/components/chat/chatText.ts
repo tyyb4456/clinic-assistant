@@ -2,12 +2,14 @@ import type { Language } from '../../api/patient'
 import type { ChatError } from '../../hooks/useChat'
 import type { VoiceError } from '../../hooks/useVoiceNote'
 
-/** The few words of chat UI that follow the patient's language. Answers come from the API. */
+/**
+ * The chat's own words. The page itself is in English; a reply's card and sources use the language
+ * of that reply. Answers come from the API, in the language the patient wrote in.
+ */
 export interface ChatText {
-  label: string // in the language switcher
   placeholder: string
   heading: string // empty chat, above the topics
-  intro: (clinic: string) => string
+  intro: string // one line under the heading
   disclaimer: string // under the message box
   subtitle: string // header, under the clinic name
   working: string // header, while an answer is on its way
@@ -44,11 +46,9 @@ export function isLanguage(value: unknown): value is Language {
 
 export const CHAT_TEXT: Record<Language, ChatText> = {
   en: {
-    label: 'English',
     placeholder: 'Type a message',
     heading: 'How can we help?',
-    intro: (clinic) =>
-      `Ask ${clinic} about doctor timings, fees, test preparation or appointments. Answers come from the clinic's own documents.`,
+    intro: 'Ask in English, Urdu or Roman Urdu.',
     disclaimer: "This chat can't give medical advice. In an emergency, go to the nearest hospital.",
     subtitle: "Answers from the clinic's documents",
     working: 'Looking it up…',
@@ -93,11 +93,9 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     },
   },
   ur: {
-    label: 'اردو',
     placeholder: 'پیغام لکھیں',
     heading: 'ہم کیسے مدد کر سکتے ہیں؟',
-    intro: (clinic) =>
-      `${clinic} سے ڈاکٹر کے اوقات، فیس، ٹیسٹ کی تیاری یا اپوائنٹمنٹ کے بارے میں پوچھیں۔ جواب کلینک کی اپنی دستاویزات سے دیے جاتے ہیں۔`,
+    intro: 'انگریزی، اردو یا رومن اردو میں پوچھیں۔',
     disclaimer: 'یہ چیٹ طبی مشورہ نہیں دے سکتی۔ ایمرجنسی میں قریبی ہسپتال جائیں۔',
     subtitle: 'جواب کلینک کی دستاویزات سے',
     working: 'دیکھا جا رہا ہے…',
@@ -142,11 +140,9 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     },
   },
   roman_ur: {
-    label: 'Roman Urdu',
     placeholder: 'Message likhein',
     heading: 'Hum kaise madad kar sakte hain?',
-    intro: (clinic) =>
-      `${clinic} se doctor ki timings, fees, test ki tayyari ya appointment ke baare mein poochein. Jawab clinic ke apne documents se diye jate hain.`,
+    intro: 'English, Urdu ya Roman Urdu mein poochein.',
     disclaimer: 'Yeh chat medical mashwara nahi de sakti. Emergency mein qareebi hospital jayen.',
     subtitle: 'Jawab clinic ke documents se',
     working: 'Dekha ja raha hai…',

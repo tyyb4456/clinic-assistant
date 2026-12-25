@@ -41,7 +41,7 @@ export function EvalDashboardPage() {
   const header = (
     <PageHeader
       title="Quality"
-      description="Eval runs: a fixed set of patient questions in English, Urdu and Roman Urdu, run through the assistant and scored. Emergency and medical-advice questions must all be handed to staff."
+      description="How the assistant scores on a fixed set of patient questions."
     />
   )
 
@@ -70,8 +70,7 @@ export function EvalDashboardPage() {
         <Card className="p-6">
           <h2 className="text-base font-semibold text-gray-900">No eval runs yet</h2>
           <p className="mt-1 text-sm text-gray-600">
-            Runs are started from the command line and take about 15 minutes on the free model. Results show up here as
-            they come in.
+            Start one from the command line. It takes about 15 minutes on the free model.
           </p>
           <pre className="mt-4 overflow-x-auto rounded-xl bg-gray-900 px-4 py-3 text-xs leading-relaxed text-gray-100">
             {RUN_COMMAND}
@@ -98,7 +97,7 @@ export function EvalDashboardPage() {
     <>
       {header}
       <div className="flex flex-col gap-5">
-        <Card className="flex flex-wrap items-end gap-x-4 gap-y-3 p-4">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <RunSelect label="Run" value={runId ?? ''} runs={list} onChange={(id) => setPicked(id)} />
           <RunSelect
             label="Compare with"
@@ -113,7 +112,7 @@ export function EvalDashboardPage() {
             </Button>
           )}
           {selected && <RunMeta run={selected} />}
-        </Card>
+        </div>
 
         {run.error ? (
           <ErrorNotice onRetry={() => run.refetch()}>Couldn't load this run: {run.error.message}</ErrorNotice>

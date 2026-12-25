@@ -47,13 +47,11 @@ export function DocumentsPage() {
     <>
       <PageHeader
         title="Documents"
-        description="The assistant answers patients only from these documents. Upload a new fee list or timetable and the next answer uses it."
+        description="The assistant answers only from these."
       />
 
       <div className="flex flex-col gap-6">
-        <Card className="p-5">
-          <UploadPanel onUploaded={(r) => uploaded(r)} />
-        </Card>
+        <UploadPanel onUploaded={(r) => uploaded(r)} />
 
         {notice && (
           <div
@@ -93,8 +91,7 @@ export function DocumentsPage() {
             </div>
           ) : documents.data.length === 0 ? (
             <EmptyState title="No documents yet">
-              Upload the clinic's fee list, doctor timings or policies above. The assistant can answer patients as soon as the
-              first one is ready.
+              Start with the clinic's fee list or doctor timings.
             </EmptyState>
           ) : (
             <DocumentTable
@@ -201,7 +198,7 @@ function UploadPanel({ onUploaded }: { onUploaded: (result: UploadResponse) => v
           },
         )
       }}
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4 rounded-3xl bg-clay-cream p-5 shadow-clay sm:p-6"
     >
       <div className="flex items-center justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3 text-sm">
         <span className="min-w-0 truncate font-medium text-gray-900">{file.name}</span>
@@ -267,8 +264,7 @@ function ReplaceDialog({
   return (
     <Dialog open={document !== null} title={`Replace "${document?.title ?? ''}"`} onClose={close} footer={<Button onClick={close}>Cancel</Button>}>
       <p className="mb-4">
-        Upload the new version. The current one (version {document?.version}) keeps answering patients until the new one
-        is ready, then it is switched over at once.
+        Version {document?.version} keeps answering patients until the new one is ready.
       </p>
       {replace.isPending ? (
         <div className="flex items-center gap-3 rounded-xl bg-gray-50 px-4 py-6 text-sm text-gray-600">

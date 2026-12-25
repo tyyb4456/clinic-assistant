@@ -21,7 +21,7 @@ export function VoiceStatus({ state, seconds, error, text, onCancel }: StatusPro
     // The live region is always there, so screen readers announce what appears in it
     <div role="status" dir={urdu ? 'rtl' : 'ltr'}>
       {active && (
-        <div className="mb-2 flex items-center gap-3 rounded-[20px] bg-clay-butter px-4 py-1.5 text-clay-ink">
+        <div className="mb-2 flex items-center gap-3 rounded-[20px] bg-clay-bubble px-4 py-1.5 text-clay-ink">
           <span
             aria-hidden="true"
             className={`size-2.5 shrink-0 animate-pulse rounded-full motion-reduce:animate-none ${state === 'recording' ? 'bg-clay-emergency-text' : 'bg-clay-mint-strong'}`}

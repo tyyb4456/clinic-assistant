@@ -1,6 +1,4 @@
-import type { Language } from '../../api/patient'
 import { ThemeToggle } from '../../theme/ThemeToggle'
-import { LanguageSwitch } from './LanguageSwitch'
 import { type ChatText, hasUrduScript, telHref } from './chatText'
 
 /** The assistant's face: the same mascot as the landing page. */
@@ -11,19 +9,14 @@ interface Props {
   busy: boolean
   contact: string | null
   text: ChatText
-  language: Language
-  onLanguage: (language: Language) => void
 }
 
-/**
- * Mascot avatar, clinic name, what the assistant is doing, a way to call the clinic, and the
- * language. The language switch is a row of its own below lg, where one line has no room for it.
- */
-export function ChatHeader({ name, busy, contact, text, language, onLanguage }: Props) {
+/** Mascot avatar, clinic name, what the assistant is doing, and a way to call the clinic. */
+export function ChatHeader({ name, busy, contact, text }: Props) {
   const status = busy ? text.working : text.subtitle
   return (
     <header className="z-10 shrink-0 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-7 md:pt-5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-3 border-b border-clay-cream-deep pb-3 md:gap-x-4 md:pb-4">
+      <div className="flex items-center gap-3 border-b border-clay-cream-deep pb-3 md:gap-4 md:pb-4">
         <img
           {...ASSISTANT_AVATAR}
           alt=""
@@ -41,13 +34,12 @@ export function ChatHeader({ name, busy, contact, text, language, onLanguage }: 
             }`}
           >
             <span
-              className={`mt-[0.35em] size-2 shrink-0 rounded-full ${busy ? 'animate-pulse bg-[#e0a458]' : 'bg-clay-mint-strong'}`}
+              className={`mt-[0.35em] size-2 shrink-0 rounded-full ${busy ? 'animate-pulse bg-clay-muted' : 'bg-clay-mint-strong'}`}
               aria-hidden="true"
             />
             {status}
           </p>
         </div>
-        <LanguageSwitch language={language} onLanguage={onLanguage} className="max-lg:order-last max-lg:basis-full" />
         {contact && (
           <a
             href={telHref(contact)}

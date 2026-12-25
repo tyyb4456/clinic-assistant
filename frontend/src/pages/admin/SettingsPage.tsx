@@ -17,7 +17,7 @@ export function SettingsPage() {
     <>
       <PageHeader
         title="Clinic settings"
-        description="Used in the assistant's replies: the number patients are told to call, and what it says in an emergency. Also who is emailed when a patient needs a person."
+        description="Who patients call, and who gets alerted."
       />
       {settings.isPending ? (
         <div className="flex items-center gap-3 py-10 text-sm text-gray-500">
@@ -88,8 +88,7 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
               className={inputClass}
             />
             <Hint id={ids.contactHint}>
-              Patients are told to call this number for medical questions and anything the documents don't cover, and get a
-              call button on those replies. Leave empty for none.
+              Patients see a call button for this number when they need a person. Leave empty for none.
             </Hint>
           </Field>
 
@@ -106,8 +105,8 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
               className={inputClass}
             />
             <Hint id={ids.alertHint}>
-              Emailed when a patient asks a medical question or describes an emergency, with the question (phone and CNIC
-              numbers hidden). Repeats within 10 minutes in the same chat are not sent again. Leave empty for none.
+              Gets medical questions and emergencies, with phone and CNIC numbers hidden. Repeats
+              within 10 minutes in the same chat are skipped. Leave empty for none.
               {!saved.email_configured && (
                 <strong className="mt-1 block font-semibold text-amber-800">
                   Email isn't set up on the server yet, so no alerts are sent. Ask whoever runs it to add the SMTP settings.
@@ -129,8 +128,7 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
               className={`${inputClass} h-auto! py-2.5 leading-relaxed`}
             />
             <Hint id={ids.emergencyHint}>
-              Added after the fixed "seek urgent care now" reply when a patient describes an emergency. Shown as written,
-              in any language.{' '}
+              Added after "seek urgent care now", exactly as written.{' '}
               <span className="tabular-nums">
                 {emergency.length}/{EMERGENCY_MAX}
               </span>
@@ -150,7 +148,7 @@ function SettingsForm({ saved, canEdit }: { saved: ClinicSettings; canEdit: bool
                 </option>
               ))}
             </select>
-            <Hint>Used when a message's language can't be told. Patients are always answered in the language they write in.</Hint>
+            <Hint>Only used when a message's language isn't clear.</Hint>
           </Field>
         </fieldset>
 

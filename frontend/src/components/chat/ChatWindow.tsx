@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react'
-import type { Language } from '../../api/patient'
 import type { ChatMessage } from '../../hooks/useChat'
 import { MessageBubble } from './MessageBubble'
 import { TypingBubble } from './TypingBubble'
@@ -8,7 +7,6 @@ import { CHAT_TEXT, isLanguage } from './chatText'
 interface Props {
   messages: ChatMessage[]
   waiting: boolean
-  language: Language
   clinicName: string
   handoffContact: string | null
   onRetry: (key: string) => void
@@ -18,7 +16,7 @@ interface Props {
 const STICK_DISTANCE_PX = 80
 
 /** The scrolling question-and-answer thread. Stays pinned to the newest message. */
-export function ChatWindow({ messages, waiting, language, clinicName, handoffContact, onRetry, children }: Props) {
+export function ChatWindow({ messages, waiting, clinicName, handoffContact, onRetry, children }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
@@ -69,10 +67,10 @@ export function ChatWindow({ messages, waiting, language, clinicName, handoffCon
       aria-live="polite"
       aria-relevant="additions"
     >
-      <div ref={content} className="flex flex-col px-4 pt-4 pb-[calc(var(--chat-dock-h,0px)+1rem)] sm:px-7">
+      <div ref={content} className="flex min-h-full flex-col px-4 pt-4 pb-[calc(var(--chat-dock-h,0px)+1rem)] sm:px-7">
         {children}
         {messages.map((message, i) => {
-          const lang = isLanguage(message.language) ? message.language : language
+          const lang = isLanguage(message.language) ? message.language : 'en'
           return (
             <MessageBubble
               key={message.key}
@@ -85,7 +83,7 @@ export function ChatWindow({ messages, waiting, language, clinicName, handoffCon
             />
           )
         })}
-        {waiting && <TypingBubble text={CHAT_TEXT[language]} clinicName={clinicName} />}
+        {waiting && <TypingBubble text={CHAT_TEXT.en} clinicName={clinicName} />}
       </div>
     </div>
   )
