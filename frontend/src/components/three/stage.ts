@@ -64,13 +64,18 @@ export function createStage(host: HTMLElement, setup: SceneSetup, { dark, onLost
   key.shadow.normalBias = 0.03
   const reach = Math.max(frame.width, frame.height) / 2 + 0.6
   Object.assign(key.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 20 })
-  scene.add(sky, key, key.target)
+  // From behind, on the other side: draws a bright edge that lifts the shapes off the page
+  const rim = new DirectionalLight('#eafff6', 1)
+  rim.position.set(cx + 4, cy + 3, -4.5)
+  rim.target = key.target
+  scene.add(sky, key, key.target, rim)
 
   function setLight(isDark: boolean) {
     // At night the same clay under a dimmer, cooler room
     scene.environmentIntensity = isDark ? 0.22 : 0.4
     sky.intensity = isDark ? 0.3 : 0.5
     key.intensity = isDark ? 1.7 : 2.05
+    rim.intensity = isDark ? 1.6 : 1.1
   }
   setLight(dark)
 

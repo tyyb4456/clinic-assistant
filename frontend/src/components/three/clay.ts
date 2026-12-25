@@ -1,5 +1,6 @@
 import {
   BufferAttribute,
+  BufferGeometry,
   CanvasTexture,
   CatmullRomCurve3,
   ExtrudeGeometry,
@@ -8,12 +9,15 @@ import {
   MeshPhysicalMaterial,
   PlaneGeometry,
   Shape,
+  ShapeUtils,
   SphereGeometry,
+  SplineCurve,
   TubeGeometry,
+  Vector2,
   Vector3,
-  type BufferGeometry,
   type Material,
 } from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 /** The clay colours of the page (index.css), as the 3D objects wear them. The same in both themes: only the light changes. */
 export const CLAY = {
@@ -22,6 +26,7 @@ export const CLAY = {
   cream: '#fbeed9',
   sand: '#eed9bd',
   white: '#fbf8f1',
+  coat: '#fefefd',
   sky: '#a6c3e2',
   skyDeep: '#7fa3cd',
   peach: '#f3bfa5',
@@ -35,21 +40,27 @@ export const CLAY = {
 
 export type ClayColor = keyof typeof CLAY
 
-/** One material per colour and scene: matte, with the soft bright edge that reads as clay. */
+/** How a surface takes the light. */
+const FINISH = {
+  /** Matte, with the soft bright edge that reads as clay. */
+  clay: { roughness: 0.68, sheen: 0.35, sheenRoughness: 0.6, sheenColor: '#ffffff' },
+  /** The robot's shell: smooth, under a thin soft lacquer. */
+  satin: { roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.32 },
+  /** Screen, eyes and tubing: a clear shine. */
+  gloss: { roughness: 0.38, clearcoat: 0.8, clearcoatRoughness: 0.14 },
+  metal: { roughness: 0.24, metalness: 0.55 },
+} as const
+type Finish = keyof typeof FINISH
+
+/** One material per colour and finish in a scene. */
 export function createPalette() {
-  const cache = new Map<ClayColor, MeshPhysicalMaterial>()
-  return (color: ClayColor) => {
-    let material = cache.get(color)
+  const cache = new Map<string, MeshPhysicalMaterial>()
+  return (color: ClayColor, finish: Finish = color === 'steel' ? 'metal' : 'clay') => {
+    const key = `${color} ${finish}`
+    let material = cache.get(key)
     if (!material) {
-      material = new MeshPhysicalMaterial({
-        color: CLAY[color],
-        roughness: color === 'steel' ? 0.35 : 0.68,
-        metalness: color === 'steel' ? 0.25 : 0,
-        sheen: 0.35,
-        sheenRoughness: 0.6,
-        sheenColor: '#ffffff',
-      })
-      cache.set(color, material)
+      material = new MeshPhysicalMaterial({ color: CLAY[color], ...FINISH[finish] })
+      cache.set(key, material)
     }
     return material
   }
@@ -93,6 +104,78 @@ export function blobFront(x: number, y: number, width: number, height: number, d
 
 export function tube(points: Vector3[], radius: number, closed = false, segments = 40): BufferGeometry {
   return new TubeGeometry(new CatmullRomCurve3(points, closed), segments, radius, 10, closed)
+}
+
+/** A tube with round ends, as one geometry. */
+export function stroke(points: Vector3[], radius: number, segments = 40): BufferGeometry {
+  const path = new TubeGeometry(new CatmullRomCurve3(points), segments, radius, 12)
+  const caps = [points[0], points[points.length - 1]].map((end) => new SphereGeometry(radius, 12, 10).translate(end.x, end.y, end.z))
+  return mergeGeometries([path, ...caps])
+}
+
+/** A skin over rows of points; every row is a closed loop of the same length. */
+export function loft(rows: Vector3[][]): BufferGeometry {
+  const around = rows[0].length
+  const index: number[] = []
+  for (let r = 0; r < rows.length - 1; r++) {
+    for (let i = 0; i < around; i++) {
+      const next = (i + 1) % around
+      const [a, b, c, d] = [r * around + i, r * around + next, (r + 1) * around + i, (r + 1) * around + next]
+      index.push(a, b, c, b, d, c)
+    }
+  }
+  const geometry = new BufferGeometry().setFromPoints(rows.flat())
+  // Unused by the clay, but every geometry that bake() or stroke() merges must have the same attributes
+  geometry.setAttribute('uv', new BufferAttribute(new Float32Array(rows.length * around * 2), 2))
+  geometry.setIndex(index)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+/** Spline through [x, y] points, for lathe outlines and loft profiles without corners. */
+export function smooth(points: [number, number][], samples: number): Vector2[] {
+  return new SplineCurve(points.map(([x, y]) => new Vector2(x, y))).getPoints(samples)
+}
+
+/** A polygon with its corners rounded by up to `radius`. */
+export function roundedShape(points: [number, number][], radius: number): Shape {
+  const shape = new Shape()
+  const corners = points.map(([x, y]) => new Vector2(x, y))
+  corners.forEach((corner, i) => {
+    const towards = (other: Vector2) => corner.clone().lerp(other, Math.min(radius / corner.distanceTo(other), 0.5))
+    const start = towards(corners[(i + corners.length - 1) % corners.length])
+    const end = towards(corners[(i + 1) % corners.length])
+    if (i) shape.lineTo(start.x, start.y)
+    else shape.moveTo(start.x, start.y)
+    shape.quadraticCurveTo(corner.x, corner.y, end.x, end.y)
+  })
+  shape.closePath()
+  return shape
+}
+
+/**
+ * Lay a shape like cloth on the surface z = front(x, y), its rounded edge `thickness` high. The
+ * shape must be seen whole from its middle (no deep notches).
+ */
+export function cloth(shape: Shape, thickness: number, front: (x: number, y: number) => number): BufferGeometry {
+  const outline = shape.getSpacedPoints(56).slice(0, -1)
+  if (ShapeUtils.area(outline) < 0) outline.reverse()
+  const middle = outline.reduce((sum, p) => sum.add(p), new Vector2()).divideScalar(outline.length)
+  const inwards = outline.map((_, i) => {
+    const along = outline[(i + 1) % outline.length].clone().sub(outline[(i + outline.length - 1) % outline.length]).normalize()
+    return new Vector2(-along.y, along.x)
+  })
+  const ring = (inset: number, height: number, shrink = 1) =>
+    outline.map((p, i) => {
+      const { x, y } = p.clone().addScaledVector(inwards[i], inset).sub(middle).multiplyScalar(shrink).add(middle)
+      return new Vector3(x, y, front(x, y) + height)
+    })
+  const bevel = thickness / 2
+  const edge = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+    const a = (t * Math.PI) / 2
+    return ring(bevel * (1 - Math.cos(a)), bevel * Math.sin(a))
+  })
+  return loft([ring(0, -bevel), ...edge, ...[0.8, 0.55, 0.3, 0.001].map((shrink) => ring(bevel, bevel, shrink))])
 }
 
 /** An extruded shape with fat rounded edges, centred on z. */
