@@ -126,6 +126,16 @@ export interface EvalSummary {
   p95_latency_ms: number | null
   total_cost_usd: number | null
   avg_cost_usd: number | null
+  /** Questions whose retrieval was measured; 0 for runs from before it was. */
+  retrieval_total: number
+  retrieval_hit_rate: number | null
+  retrieval_top1_rate: number | null
+  /** Mean of 1/rank of the first passage from the right document. */
+  retrieval_mrr: number | null
+  context_score: number | null
+  context_scored: number
+  grounded_score: number | null
+  grounded_scored: number
 }
 
 export interface EvalRun {
@@ -155,6 +165,11 @@ export interface EvalResult {
   answer_score: number | null
   judge_reason: string | null
   citation_hit: boolean | null
+  /** 1 = the first passage was from the right document, 0 = none was, null = not measured */
+  retrieval_rank: number | null
+  context_score: number | null
+  grounded_score: number | null
+  context_reason: string | null
   latency_ms: number | null
   cost_usd: number | null
   error: string | null

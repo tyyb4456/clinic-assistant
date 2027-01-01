@@ -25,6 +25,14 @@ class EvalSummaryOut(BaseModel):
     p95_latency_ms: int | None
     total_cost_usd: float | None
     avg_cost_usd: float | None
+    retrieval_total: int
+    retrieval_hit_rate: float | None
+    retrieval_top1_rate: float | None
+    retrieval_mrr: float | None
+    context_score: float | None
+    context_scored: int
+    grounded_score: float | None
+    grounded_scored: int
 
     @classmethod
     def of(cls, summary: Summary) -> "EvalSummaryOut":
@@ -60,6 +68,10 @@ class EvalResultOut(BaseModel):
     answer_score: float | None
     judge_reason: str | None
     citation_hit: bool | None
+    retrieval_rank: int | None  # 1 = first, 0 = not retrieved, None = not measured
+    context_score: float | None
+    grounded_score: float | None
+    context_reason: str | None
     latency_ms: int | None
     cost_usd: float | None
     error: str | None

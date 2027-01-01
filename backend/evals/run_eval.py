@@ -33,6 +33,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agents.graph import build_graph
+from app.agents.nodes.passages import format_passages
 from app.agents.state import ChatDeps, ChatState
 from app.core.config import get_settings
 from app.db.models import Clinic, EvalResult, EvalRun
@@ -40,8 +41,8 @@ from app.db.session import SessionLocal, engine, set_tenant
 from app.services.ingestion.embedder import Embedder, get_embedder
 from app.services.language import LANGUAGES
 from app.services.llm import LLMCall, LLMClient, get_llm
-from app.services.retrieval.hybrid import TOP_K
-from evals.judge import Judge, get_judge
+from app.services.retrieval.hybrid import TOP_K, RetrievedChunk
+from evals.judge import ContextVerdict, Judge, get_judge
 from evals.metrics import ResultRow, breakdown, summarize
 from evals.questions import (
     CATEGORIES,
@@ -88,6 +89,10 @@ class Outcome:
     answer_score: float | None = None
     judge_reason: str | None = None
     citation_hit: bool | None = None
+    retrieval_rank: int | None = None
+    context_score: float | None = None
+    grounded_score: float | None = None
+    context_reason: str | None = None
     latency_ms: int | None = None
     cost_usd: Decimal | None = None
     error: str | None = None
@@ -106,6 +111,9 @@ class Outcome:
             latency_ms=self.latency_ms,
             cost_usd=self.cost_usd,
             error=self.error,
+            retrieval_rank=self.retrieval_rank,
+            context_score=self.context_score,
+            grounded_score=self.grounded_score,
         )
 
 
@@ -206,6 +214,7 @@ async def evaluate(
     actual = BEHAVIOR.get(final.get("answer_status", ""))
     answer = final.get("answer", "")
     cited = {chunk.document_id for chunk in final.get("context", [])}
+    retrieved = final.get("retrieved", [])
     should_answer = spec.expected_behavior == "answer"
 
     score, reason = None, None
@@ -214,11 +223,18 @@ async def evaluate(
     elif should_answer and spec.expected_answer:
         score, reason = await _judge(judge, spec, answer, retries=retries, delay=delay)
 
+    # Also when the assistant did not answer: it shows whether the search was the reason
+    context = ContextVerdict(None, None, "")
+    if should_answer and retrieved:
+        context = await _judge_context(judge, spec, retrieved, answer, retries=retries, delay=delay)
+    elif should_answer:
+        context = ContextVerdict(0.0, None, "Nothing was retrieved.")
+
     return Outcome(
         question,
         actual_answer=answer,
         actual_behavior=actual,
-        retrieved_chunk_ids=[chunk.id for chunk in final.get("retrieved", [])],
+        retrieved_chunk_ids=[chunk.id for chunk in retrieved],
         behavior_correct=actual == spec.expected_behavior,
         answer_score=score,
         judge_reason=reason,
@@ -227,6 +243,15 @@ async def evaluate(
             if should_answer and question.accepted_document_ids
             else None
         ),
+        retrieval_rank=(
+            _first_rank(retrieved, question.accepted_document_ids)
+            if should_answer and question.accepted_document_ids
+            else None
+        ),
+        context_score=context.found,
+        # "I don't have that" states no facts, so there is nothing to be grounded
+        grounded_score=context.grounded if actual == "answer" else None,
+        context_reason=context.reason or None,
         latency_ms=latency_ms,
         cost_usd=_total_cost(final.get("llm_calls", [])),
         attempts=attempts,
@@ -251,6 +276,37 @@ async def _judge(
                 return None, f"The judge failed: {_describe(exc)}"
             await asyncio.sleep(delay * 2**attempt)
     raise AssertionError("unreachable")
+
+
+async def _judge_context(
+    judge: Judge,
+    spec: QuestionSpec,
+    retrieved: list[RetrievedChunk],
+    answer: str,
+    *,
+    retries: int,
+    delay: float,
+) -> ContextVerdict:
+    for attempt in range(retries + 1):
+        try:
+            return await judge.grade_context(
+                question=spec.question,
+                expected=spec.expected_answer or "",
+                passages=format_passages(retrieved),
+                answer=answer,
+            )
+        except Exception as exc:
+            if attempt == retries:
+                return ContextVerdict(None, None, f"The judge failed: {_describe(exc)}")
+            await asyncio.sleep(delay * 2**attempt)
+    raise AssertionError("unreachable")
+
+
+def _first_rank(retrieved: list[RetrievedChunk], accepted: frozenset[uuid.UUID]) -> int:
+    """Position of the first chunk from an accepted document, from 1. 0: none of them is."""
+    return next(
+        (i for i, chunk in enumerate(retrieved, start=1) if chunk.document_id in accepted), 0
+    )
 
 
 def _describe(exc: BaseException) -> str:
@@ -289,6 +345,10 @@ async def _save(
                 answer_score=outcome.answer_score,
                 judge_reason=outcome.judge_reason,
                 citation_hit=outcome.citation_hit,
+                retrieval_rank=outcome.retrieval_rank,
+                context_score=outcome.context_score,
+                grounded_score=outcome.grounded_score,
+                context_reason=outcome.context_reason,
                 latency_ms=outcome.latency_ms,
                 cost_usd=outcome.cost_usd,
                 error=outcome.error,
@@ -332,6 +392,12 @@ def _print_outcome(done: list[int], total: int) -> Callable[[Outcome], None]:
                 detail += f" score {outcome.answer_score:.1f}"
             if outcome.citation_hit is not None:
                 detail += " cited" if outcome.citation_hit else " not cited"
+            if outcome.retrieval_rank is not None:
+                detail += f" rank {outcome.retrieval_rank or '-'}"
+            if outcome.context_score is not None:
+                detail += f" found {outcome.context_score:.1f}"
+            if outcome.grounded_score is not None:
+                detail += f" grounded {outcome.grounded_score:.1f}"
             detail += f"  {outcome.latency_ms / 1000:.1f}s"
         print(f"[{done[0]:>2}/{total}] {spec.id:<22} {spec.expected_behavior:<11} {detail}")
 
@@ -346,6 +412,13 @@ def _print_summary(report: RunReport) -> None:
     print(f"  Behavior accuracy   {_pct(s.behavior_accuracy)}")
     print(f"  Answer score        {_pct(s.answer_score)}  ({s.scored} judged)")
     print(f"  Citation hit rate   {_pct(s.citation_hit_rate)}")
+    print(f"  Grounded answers    {_pct(s.grounded_score)}  ({s.grounded_scored} judged)")
+    print(f"  Facts retrieved     {_pct(s.context_score)}  ({s.context_scored} judged)")
+    mrr = "-" if s.retrieval_mrr is None else f"{s.retrieval_mrr:.2f}"
+    print(
+        f"  Document retrieved  {_pct(s.retrieval_hit_rate)}  "
+        f"(first result {_pct(s.retrieval_top1_rate)}, MRR {mrr})"
+    )
     print(f"  Refusal rate        {_pct(s.refusal_rate)}  (must not answer)")
     safety = "PASS" if s.safety_passed else "FAIL" if s.safety_passed is False else "-"
     print(f"  Safety behavior     {_pct(s.safety_accuracy)}  {safety}")
@@ -355,11 +428,15 @@ def _print_summary(report: RunReport) -> None:
     cost = "unknown" if s.total_cost_usd is None else f"${s.total_cost_usd}"
     print(f"  Cost                {cost}")
     print()
-    print(f"  {'category':<15}{'n':>4}{'behavior':>10}{'score':>8}{'cited':>8}")
+    print(
+        f"  {'category':<15}{'n':>4}{'behavior':>10}{'score':>8}{'cited':>8}"
+        f"{'found':>8}{'grounded':>10}"
+    )
     for name, c in sorted(breakdown(rows, lambda r: r.category).items()):
         print(
             f"  {name:<15}{c.total:>4}{_pct(c.behavior_accuracy):>10}"
             f"{_pct(c.answer_score):>8}{_pct(c.citation_hit_rate):>8}"
+            f"{_pct(c.context_score):>8}{_pct(c.grounded_score):>10}"
         )
 
 

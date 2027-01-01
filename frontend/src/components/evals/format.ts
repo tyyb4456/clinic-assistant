@@ -34,10 +34,12 @@ export function usd(value: number | null | undefined): string {
 
 export const ARABIC_SCRIPT = /[\u0600-\u06FF]/
 
-export type BarMetric = 'behavior_accuracy' | 'answer_score' | 'citation_hit_rate'
+export type BarMetric = 'behavior_accuracy' | 'answer_score' | 'citation_hit_rate' | 'context_score' | 'grounded_score'
 
 export const BAR_METRICS: { value: BarMetric; label: string }[] = [
   { value: 'behavior_accuracy', label: 'Behavior' },
   { value: 'answer_score', label: 'Answer score' },
+  { value: 'grounded_score', label: 'Grounded' },
+  { value: 'context_score', label: 'Retrieval' },
   { value: 'citation_hit_rate', label: 'Citations' },
 ]

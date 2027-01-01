@@ -130,5 +130,7 @@ function countNote(summary: EvalSummary | undefined, metric: BarMetric): string 
     return `(${Math.round(summary.behavior_accuracy * summary.completed)}/${summary.completed})`
   }
   if (metric === 'answer_score' && summary.scored) return `(n ${summary.scored})`
+  if (metric === 'context_score' && summary.context_scored) return `(n ${summary.context_scored})`
+  if (metric === 'grounded_score' && summary.grounded_scored) return `(n ${summary.grounded_scored})`
   return ''
 }

@@ -1,9 +1,10 @@
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ChatDock } from '../components/chat/ChatDock'
 import { ChatHeader } from '../components/chat/ChatHeader'
 import { ChatInput } from '../components/chat/ChatInput'
 import { ChatWindow } from '../components/chat/ChatWindow'
+import { type OpenSource, SourceViewer } from '../components/chat/SourceViewer'
 import { Welcome } from '../components/chat/Welcome'
 import { CHAT_TEXT } from '../components/chat/chatText'
 import { LostLayout } from '../components/LostLayout'
@@ -20,7 +21,10 @@ const BACKDROP = 'clay-scope h-dvh bg-clay-canvas md:p-6'
 const CARD = 'relative mx-auto flex h-full max-w-4xl min-w-0 flex-col overflow-hidden bg-clay-cream md:rounded-3xl md:shadow-clay-lg'
 
 function ClinicChat({ slug }: { slug: string }) {
-  const { clinic, loadState, messages, busy, waiting, send, retry, reload, transcribe } = useChat(slug)
+  const { clinic, loadState, messages, busy, waiting, send, retry, reload, transcribe, loadSource, loadSourceFile } =
+    useChat(slug)
+  const [source, setSource] = useState<OpenSource | null>(null)
+  const closeSource = useCallback(() => setSource(null), [])
 
   useEffect(() => {
     if (clinic) document.title = `${clinic.name} · Chat`
@@ -63,6 +67,7 @@ function ClinicChat({ slug }: { slug: string }) {
             clinicName={clinic.name}
             handoffContact={clinic.handoff_contact}
             onRetry={retry}
+            onOpenSource={setSource}
           >
             {messages.length === 0 && <Welcome onPick={send} disabled={busy} />}
           </ChatWindow>
@@ -77,6 +82,7 @@ function ClinicChat({ slug }: { slug: string }) {
             />
           </ChatDock>
         </main>
+        <SourceViewer source={source} load={loadSource} loadFile={loadSourceFile} onClose={closeSource} />
     </div>
   )
 }

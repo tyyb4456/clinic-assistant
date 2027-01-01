@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react'
 import type { ChatMessage } from '../../hooks/useChat'
 import { MessageBubble } from './MessageBubble'
+import type { OpenSource } from './SourceViewer'
 import { TypingBubble } from './TypingBubble'
 import { CHAT_TEXT, isLanguage } from './chatText'
 
@@ -10,13 +11,14 @@ interface Props {
   clinicName: string
   handoffContact: string | null
   onRetry: (key: string) => void
+  onOpenSource?: (source: OpenSource) => void
   children?: ReactNode // the welcome note
 }
 
 const STICK_DISTANCE_PX = 80
 
 /** The scrolling question-and-answer thread. Stays pinned to the newest message. */
-export function ChatWindow({ messages, waiting, clinicName, handoffContact, onRetry, children }: Props) {
+export function ChatWindow({ messages, waiting, clinicName, handoffContact, onRetry, onOpenSource, children }: Props) {
   const scroller = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const stick = useRef(true)
@@ -80,6 +82,7 @@ export function ChatWindow({ messages, waiting, clinicName, handoffContact, onRe
               clinicName={clinicName}
               handoffContact={handoffContact}
               onRetry={() => onRetry(message.key)}
+              onOpenSource={onOpenSource}
             />
           )
         })}

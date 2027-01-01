@@ -22,12 +22,21 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   }
 
   const response = await fetch(`${API_URL}${path}`, { ...init, headers })
-  const body = await response.json().catch(() => null)
+  if (!response.ok) throw await toApiError(response)
+  return (await response.json().catch(() => null)) as T
+}
 
-  if (!response.ok) {
-    throw new ApiError(response.status, errorMessage(body?.detail) ?? `Request failed with status ${response.status}`)
-  }
-  return body as T
+/** Like apiFetch, for a file. */
+export async function apiFetchBlob(path: string, init: RequestInit = {}): Promise<Blob> {
+  const headers = new Headers({ ...NGROK_HEADERS, ...(init.headers as Record<string, string>) })
+  const response = await fetch(`${API_URL}${path}`, { ...init, headers })
+  if (!response.ok) throw await toApiError(response)
+  return response.blob()
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  const body = await response.json().catch(() => null)
+  return new ApiError(response.status, errorMessage(body?.detail) ?? `Request failed with status ${response.status}`)
 }
 
 /** FastAPI sends `detail` as a string, or as a list of validation errors ({msg, loc}). */

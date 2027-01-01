@@ -36,6 +36,7 @@ clinic-assistant/
 │   │   ├── api/                  # routes only, no business logic
 │   │   │   ├── auth.py
 │   │   │   ├── chat.py           # POST /c/{slug}/chat (streaming), GET /c/{slug}/messages
+│   │   │   ├── sources.py        # a cited document: the passages used and the original file
 │   │   │   ├── documents.py      # upload, list, replace, delete
 │   │   │   ├── unanswered.py     # unanswered questions log (owner resolves / ignores)
 │   │   │   ├── clinic.py         # clinic settings (owner changes them)
@@ -83,6 +84,7 @@ clinic-assistant/
 │   │   │   ├── grade.md
 │   │   │   ├── answer.md
 │   │   │   ├── judge.md          # eval judge (not used by the chat)
+│   │   │   ├── judge_context.md  # eval judge: retrieval and grounding
 │   │   │   └── replies.toml      # fixed replies in en / ur / roman_ur
 │   │   │
 │   │   └── workers/
@@ -130,7 +132,7 @@ clinic-assistant/
 │       │   │   ├── ChatWindow.tsx
 │       │   │   ├── MessageBubble.tsx
 │       │   │   ├── CitationChip.tsx
-│       │   │   └── SourceViewer.tsx    # opens the page, highlights the line
+│       │   │   └── SourceViewer.tsx    # the passages used, the PDF at the cited page
 │       │   ├── admin/
 │       │   │   ├── AdminLayout.tsx     # sidebar, org switcher, user button
 │       │   │   ├── DocumentTable.tsx

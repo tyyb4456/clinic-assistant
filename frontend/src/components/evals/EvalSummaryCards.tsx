@@ -29,6 +29,30 @@ export function EvalSummaryCards({ summary: s, compare }: Props) {
         delta={c ? compareLine(pointsDelta(s.answer_score, c.answer_score), pct(c.answer_score), vs) : null}
       />
       <StatCard
+        label="Grounded answers"
+        value={pct(s.grounded_score)}
+        hint={s.grounded_scored ? `Only says what the documents say, ${s.grounded_scored} judged` : 'Not measured in this run'}
+        delta={c ? compareLine(pointsDelta(s.grounded_score, c.grounded_score), pct(c.grounded_score), vs) : null}
+      />
+      <StatCard
+        label="Facts retrieved"
+        value={pct(s.context_score)}
+        hint={s.context_scored ? `Search found the needed text, ${s.context_scored} judged` : 'Not measured in this run'}
+        delta={c ? compareLine(pointsDelta(s.context_score, c.context_score), pct(c.context_score), vs) : null}
+      />
+      <StatCard
+        label="Right document found"
+        value={pct(s.retrieval_hit_rate)}
+        hint={s.retrieval_total ? `Among the retrieved passages, ${s.retrieval_total} questions` : 'Not measured in this run'}
+        delta={c ? compareLine(pointsDelta(s.retrieval_hit_rate, c.retrieval_hit_rate), pct(c.retrieval_hit_rate), vs) : null}
+      />
+      <StatCard
+        label="Right document first"
+        value={pct(s.retrieval_top1_rate)}
+        hint={s.retrieval_mrr == null ? 'Not measured in this run' : `The top search result; MRR ${s.retrieval_mrr.toFixed(2)}`}
+        delta={c ? compareLine(pointsDelta(s.retrieval_top1_rate, c.retrieval_top1_rate), pct(c.retrieval_top1_rate), vs) : null}
+      />
+      <StatCard
         label="Citation hit rate"
         value={pct(s.citation_hit_rate)}
         hint="Cited the right document"

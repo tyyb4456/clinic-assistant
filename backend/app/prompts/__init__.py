@@ -26,6 +26,7 @@ class Prompts:
     grade: str
     answer: str
     judge: str  # evals/judge.py, not the chat
+    judge_context: str  # evals/judge.py: was the right text found, is the answer based on it
     transcribe: str  # voice notes
 
 

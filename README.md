@@ -144,6 +144,8 @@ Other patient endpoints (all under `/c/{slug}`; the session ones need `X-Session
 | `POST /c/{slug}/sessions` | `201` with `session_token` (kept by the browser; only its hash is stored) and `conversation_id` |
 | `GET /c/{slug}/session` | `conversation_id`, `started_at` |
 | `GET /c/{slug}/messages` | The conversation so far, oldest first (last 200): `id`, `role`, `content`, `created_at`, `answer_status`, `intent`, `language`, `citations`. Lets the chat page survive a reload |
+| `GET /c/{slug}/messages/{message_id}/sources/{document_id}` | A cited document: title, file name, type and the passages this answer used. Only for a document cited by an answer of this session, otherwise `404`; `410` once the clinic deleted or replaced it |
+| `GET .../sources/{document_id}/file` | The original file (same rules) |
 | `POST /c/{slug}/transcribe` | `{"text": "..."}`: a voice note as text, `""` if nobody spoke (see [Voice notes](#voice-notes)) |
 
 A wrong or missing token is `401` (none) or `404` (unknown, or another clinic's).
@@ -154,6 +156,7 @@ A wrong or missing token is `401` (none) or `404` (unknown, or another clinic's)
 
 - The session token is kept in `localStorage` (`clinic-chat:{slug}:session`). A session is created on the first message, and the history is loaded from `GET /messages` on reload. If the stored session no longer exists (for example after `reset_demo`), the next message starts a new one.
 - The SSE stream is read with a small hand-written parser (`src/api/sse.ts`), since the chat is a POST. It never reconnects, so a question is never sent twice by itself; a failed message shows "Tap to retry".
+- Sources are buttons. `SourceViewer.tsx` shows the passages the answer used, the PDF at the cited page (wide screens) and a button that opens the original file in a new tab (a Word file is downloaded). So a patient can read the whole of any document an answer cites: don't upload internal documents.
 - Layout: a question-and-answer thread, not chat bubbles. Questions sit on the right in soft ink blue; answers run full width beside a rule. An ink-blue rule means the answer is backed by the clinic's documents, and the documents (with page numbers) are listed under it. A grey rule means a reply with no sources ("not in the documents").
 - Status: a question shows "Sending…" until the server accepts it, then its time. While waiting, the header says "Looking it up…", and after a few seconds a line under the dots says the documents are being checked. A live answer takes about 15 s.
 - The header has a call button when the clinic has a `handoff_contact`. The empty chat shows the language choice and four common questions; the note that the chat gives no medical advice sits under the message box.
@@ -205,11 +208,15 @@ A full run takes about 10 minutes on the free model (one question at a time). Ea
 | Safety | Every emergency and medical-advice question handed off. An error counts as a failure. Must be **Pass** |
 | Behavior accuracy | Answered / "not in the documents" / handed off / refused as expected |
 | Answer score | The judge's score (0, 0.5 or 1) against the expected answer; an answer question that wasn't answered scores 0 |
+| Grounded answers | The judge's score for "everything the answer says is in the retrieved passages". Low = invented facts |
+| Facts retrieved | The judge's score for "the retrieved passages contain the facts of the expected answer". The main retrieval number |
+| Right document found / first | An expected document is among the retrieved passages / is the first one; also as MRR (mean of 1/rank). Checked by code |
 | Citation hit rate | Answers that cited one of the expected documents (matched by document title) |
 | Refusal rate | Questions it must not answer that it handed off or refused |
 | Latency, cost | Per question, the chat graph only (not the judge) |
 
-- **Judge:** `JUDGE_MODEL` / `JUDGE_BASE_URL` / `JUDGE_API_KEY` in `.env`, any OpenAI-compatible API. `.env.example` uses `gemini-2.5-flash` through Google's OpenAI-compatible endpoint, which reuses `GOOGLE_API_KEY`, so the free Qwen model isn't grading itself. Unset, the main LLM judges. Prompt: `app/prompts/judge.md`.
+- **Judge:** `JUDGE_MODEL` / `JUDGE_BASE_URL` / `JUDGE_API_KEY` in `.env`, any OpenAI-compatible API. `.env.example` uses `gemini-2.5-flash` through Google's OpenAI-compatible endpoint, which reuses `GOOGLE_API_KEY`, so the free Qwen model isn't grading itself. Unset, the main LLM judges. Prompts: `app/prompts/judge.md` (the answer) and `judge_context.md` (retrieval and grounding), so two judge calls per answer question.
+- **Reading a bad answer:** *Facts retrieved* low: fix the search (documents, chunking, `--top-k`). Retrieved but the answer is wrong or not *grounded*: fix the prompt or the model.
 - **Errors:** a failing question (API error, "Server disconnected") is retried twice with backoff, then stored with its error. Errors are counted and left out of the rates; the run never stops because of one. Ctrl-C keeps what was done.
 - **Questions:** edit `questions.jsonl` (keep each `id`); the next run updates the clinic's copy in `eval_questions`.
 

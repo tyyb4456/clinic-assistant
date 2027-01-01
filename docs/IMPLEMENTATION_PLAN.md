@@ -329,6 +329,7 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 - [x] Migration `0005`: `eval_questions.key`, `eval_results.error` and `judge_reason`, `eval_runs.question_count` and `error_count`
 - [x] `evals/questions.py`: reads and checks the question file, syncs it per clinic
 - [x] Tests: `test_evals.py` (the runner through the real graph with fakes: scoring, retries, a question that keeps failing, judge failure, rewrite on/off, upsert by key; metrics; the API: another clinic's run is 404, staff get 403 on delete); a cross-clinic eval link case in `test_isolation.py`
+- [x] Retrieval scores (migration `0007`, `prompts/judge_context.md`): rank of the right document, facts retrieved, and whether the answer is grounded in what was retrieved
 
 **Done when**
 - One command produces a run with scores in the dashboard
@@ -343,7 +344,8 @@ generate_answer ──► answer in the patient's language + citations (answer_s
 **Tasks**
 - [ ] `api/analytics.py` + `AnalyticsPage.tsx`: questions per day, answered vs not-in-docs vs handed off, languages, cost and latency
 - [ ] `ocr.py` for scanned PDFs (stretch)
-- [ ] `SourceViewer.tsx`: open the cited page and highlight the line using `chunks.bbox` (stretch)
+- [x] `SourceViewer.tsx` + `api/sources.py`: click a source to see the passage used and the original file at the cited page
+- [ ] Highlight the line on the PDF page using `chunks.bbox` (stretch; `bbox` is not filled yet)
 - [ ] Optional reranker in `services/retrieval/reranker.py`, kept only if evals show it helps
 - [ ] Rate limiting on the patient chat (per session and per IP) and on session creation
 - [ ] Auto-delete conversations after a set number of days, and mask phone numbers and CNICs before they reach `unanswered_questions`
