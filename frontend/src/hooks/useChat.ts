@@ -11,6 +11,8 @@ import {
   createSession,
   getClinic,
   getMessages,
+  getSource,
+  getSourceFile,
   sendChat,
   transcribeAudio,
 } from '../api/patient'
@@ -182,6 +184,18 @@ export function useChat(slug: string) {
     [slug, withSession],
   )
 
+  // Not through withSession: a 404 here means "not your source", and must not reset the session
+  const loadSource = useCallback(
+    (messageId: string, documentId: string, signal: AbortSignal) =>
+      getSource(slug, readToken(slug) ?? '', messageId, documentId, signal),
+    [slug],
+  )
+  const loadSourceFile = useCallback(
+    (messageId: string, documentId: string, signal: AbortSignal) =>
+      getSourceFile(slug, readToken(slug) ?? '', messageId, documentId, signal),
+    [slug],
+  )
+
   const runTurn = useCallback(
     async (userKey: string, text: string) => {
       setBusy(true)
@@ -285,5 +299,5 @@ export function useChat(slug: string) {
   const last = messages.at(-1)
   const waiting = busy && last?.role === 'user'
 
-  return { clinic, loadState, messages, busy, waiting, send, retry, reload, transcribe }
+  return { clinic, loadState, messages, busy, waiting, send, retry, reload, transcribe, loadSource, loadSourceFile }
 }

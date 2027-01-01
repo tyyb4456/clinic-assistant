@@ -296,6 +296,10 @@ CREATE TABLE eval_results (
     cost_usd             NUMERIC(10,6),
     error                TEXT,                     -- could not be run, even after retries (0005)
     judge_reason         TEXT,                     -- the judge's one-line explanation (0005)
+    retrieval_rank       INT CHECK (retrieval_rank >= 0),  -- first chunk from an expected document; 0 = none (0007)
+    context_score        REAL CHECK (context_score BETWEEN 0 AND 1),   -- judge: expected facts were retrieved (0007)
+    grounded_score       REAL CHECK (grounded_score BETWEEN 0 AND 1),  -- judge: the answer sticks to them (0007)
+    context_reason       TEXT,                     -- the judge's explanation of those two (0007)
     UNIQUE (run_id, question_id),
     FOREIGN KEY (clinic_id, run_id)      REFERENCES eval_runs (clinic_id, id)      ON DELETE CASCADE,
     FOREIGN KEY (clinic_id, question_id) REFERENCES eval_questions (clinic_id, id) ON DELETE CASCADE

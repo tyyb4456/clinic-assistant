@@ -30,6 +30,25 @@ class CitationOut(BaseModel):
     section_title: str | None
 
 
+class SourcePassage(BaseModel):
+    """A piece of a document that an answer was written from."""
+
+    chunk_id: uuid.UUID
+    page_number: int | None
+    section_title: str | None
+    content: str
+
+
+class SourceOut(BaseModel):
+    """A cited document, for the source viewer. The file itself is at `.../file`."""
+
+    document_id: uuid.UUID
+    document_title: str
+    original_filename: str
+    mime_type: str
+    passages: list[SourcePassage]  # only those this answer cites, best first
+
+
 class MessageOut(BaseModel):
     """A message of the patient's conversation, for showing the chat again after a reload."""
 

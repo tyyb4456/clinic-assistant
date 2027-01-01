@@ -23,6 +23,16 @@ export interface ChatText {
   source: string
   separator: string // between the document title and the page
   page: (n: number) => string
+  // The source viewer (SourceViewer.tsx)
+  sourceUsed: string
+  sourceOpen: string
+  sourceDownload: string
+  sourceLoading: string
+  sourceNoFile: string
+  sourceFailed: string
+  sourceGone: string
+  sourceRetry: string
+  sourceClose: string
   thinking: string
   stillThinking: string
   retry: string
@@ -81,6 +91,15 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     source: 'Source',
     separator: ', ',
     page: (n) => `p. ${n}`,
+    sourceUsed: 'The answer used this part',
+    sourceOpen: 'Open full document',
+    sourceDownload: 'Download document',
+    sourceLoading: 'Loading the document…',
+    sourceNoFile: "The original file isn't available right now.",
+    sourceFailed: "Couldn't load this document. Check your internet connection.",
+    sourceGone: 'The clinic has updated or removed this document since this answer. Ask again for the current information.',
+    sourceRetry: 'Try again',
+    sourceClose: 'Close',
     thinking: "Checking the clinic's documents…",
     stillThinking: 'Still working on it. Thanks for waiting…',
     retry: 'Not sent. Tap to retry.',
@@ -128,6 +147,15 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     source: 'ماخذ',
     separator: '، ',
     page: (n) => `صفحہ ${n}`,
+    sourceUsed: 'جواب اس حصے سے لیا گیا ہے',
+    sourceOpen: 'پوری دستاویز کھولیں',
+    sourceDownload: 'دستاویز ڈاؤن لوڈ کریں',
+    sourceLoading: 'دستاویز کھل رہی ہے…',
+    sourceNoFile: 'اصل فائل اس وقت دستیاب نہیں ہے۔',
+    sourceFailed: 'دستاویز نہیں کھل سکی۔ اپنا انٹرنیٹ کنکشن چیک کریں۔',
+    sourceGone: 'اس جواب کے بعد کلینک نے یہ دستاویز بدل دی یا ہٹا دی ہے۔ تازہ معلومات کے لیے دوبارہ پوچھیں۔',
+    sourceRetry: 'دوبارہ کوشش کریں',
+    sourceClose: 'بند کریں',
     thinking: 'کلینک کی دستاویزات دیکھی جا رہی ہیں…',
     stillThinking: 'جواب تیار ہو رہا ہے، انتظار کا شکریہ…',
     retry: 'پیغام نہیں گیا۔ دوبارہ بھیجنے کے لیے ٹیپ کریں۔',
@@ -175,6 +203,15 @@ export const CHAT_TEXT: Record<Language, ChatText> = {
     source: 'Source',
     separator: ', ',
     page: (n) => `p. ${n}`,
+    sourceUsed: 'Jawab is hisse se liya gaya hai',
+    sourceOpen: 'Poora document kholein',
+    sourceDownload: 'Document download karein',
+    sourceLoading: 'Document khul raha hai…',
+    sourceNoFile: 'Asal file is waqt dastiyab nahi hai.',
+    sourceFailed: 'Document nahi khul saka. Apna internet connection check karein.',
+    sourceGone: 'Is jawab ke baad clinic ne yeh document badal diya ya hata diya hai. Taza maloomat ke liye dobara poochein.',
+    sourceRetry: 'Dobara koshish karein',
+    sourceClose: 'Band karein',
     thinking: 'Clinic ke documents dekhe ja rahe hain…',
     stillThinking: 'Jawab tayyar ho raha hai, intezar ka shukriya…',
     retry: 'Message nahi gaya. Dobara bhejne ke liye tap karein.',

@@ -141,7 +141,19 @@ export function EvalDashboardPage() {
                     { value: 'language', label: 'Language' },
                   ]}
                 />
-                <Segmented label="Metric" value={metric} onChange={setMetric} options={BAR_METRICS} />
+                {/* Five choices don't fit a phone as tabs */}
+                <select
+                  aria-label="Metric"
+                  value={metric}
+                  onChange={(e) => setMetric(e.target.value as BarMetric)}
+                  className={controlClass}
+                >
+                  {BAR_METRICS.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
                 <Segmented
                   label="View"
                   value={view}

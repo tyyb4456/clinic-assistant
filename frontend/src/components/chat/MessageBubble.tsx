@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { ChatMessage } from '../../hooks/useChat'
+import type { OpenSource } from './SourceViewer'
 import { PhoneIcon } from './ChatHeader'
 import { CitationChips } from './CitationChip'
 import { CHAT_TEXT, type ChatText, hasUrduScript, telHref } from './chatText'
@@ -14,6 +15,7 @@ interface Props {
   clinicName: string
   handoffContact: string | null
   onRetry?: () => void
+  onOpenSource?: (source: OpenSource) => void
 }
 
 type Tone = 'emergency' | 'doctor' | 'refused'
@@ -28,11 +30,11 @@ function urduClass(value: string, urdu = 'font-urdu leading-loose', other = ''):
   return hasUrduScript(value) ? urdu : other
 }
 
-export function MessageBubble({ message, text, first, clinicName, handoffContact, onRetry }: Props) {
+export function MessageBubble({ message, text, first, clinicName, handoffContact, onRetry, onOpenSource }: Props) {
   if (message.role === 'user') return <Question message={message} text={text} first={first} onRetry={onRetry} />
   const tone = toneOf(message)
   if (tone) return <HandoffCard message={message} text={text} tone={tone} contact={handoffContact} />
-  return <Answer message={message} text={text} clinicName={clinicName} />
+  return <Answer message={message} text={text} clinicName={clinicName} onOpenSource={onOpenSource} />
 }
 
 /** The patient's question: a green clay bubble on the right. Each question opens a new exchange. */
@@ -78,7 +80,17 @@ function Question({ message, text, first, onRetry }: { message: ChatMessage; tex
 /**
  * The clinic's answer: a neutral clay bubble on the left, with its sources as chips inside.
  */
-function Answer({ message, text, clinicName }: { message: ChatMessage; text: ChatText; clinicName: string }) {
+function Answer({
+  message,
+  text,
+  clinicName,
+  onOpenSource,
+}: {
+  message: ChatMessage
+  text: ChatText
+  clinicName: string
+  onOpenSource?: (source: OpenSource) => void
+}) {
   const sources = message.answerStatus === 'answered' ? (message.citations ?? []) : []
   return (
     <article className="mt-4 flex" aria-label={clinicName} dir={hasUrduScript(message.content) ? 'rtl' : undefined}>
@@ -88,7 +100,13 @@ function Answer({ message, text, clinicName }: { message: ChatMessage; text: Cha
         <div className="text-[16px] text-clay-ink">
           <MessageText content={message.content} streaming={message.streaming} relaxed />
         </div>
-        {sources.length > 0 && <CitationChips citations={sources} text={text} />}
+        {sources.length > 0 && (
+          <CitationChips
+            citations={sources}
+            text={text}
+            onOpen={onOpenSource && ((citation) => onOpenSource({ messageId: message.key, citation, text }))}
+          />
+        )}
       </div>
     </article>
   )

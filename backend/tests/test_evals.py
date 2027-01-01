@@ -15,7 +15,7 @@ from sqlalchemy import text
 from app.services.ingestion.embedder import EmbeddingError
 from app.services.ingestion.loaders import load_file
 from app.services.llm import LLMClient
-from evals.judge import Judge, parse_verdict
+from evals.judge import Judge, parse_context_verdict, parse_verdict
 from evals.metrics import ResultRow, breakdown, summarize
 from evals.questions import CATEGORIES, QuestionSpec, load_questions
 from evals.run_eval import EvalConfig, run_eval
@@ -151,8 +151,16 @@ def fake_llm(model: FakeChatModel | None = None) -> LLMClient:
     return LLMClient([("fake-model:free", model or chat_model())])
 
 
-def fake_judge(reply: str = '{"score": 1, "reason": "Matches."}', fail=None):
-    model = FakeChatModel(lambda _: reply, fail=fail)
+def is_context_prompt(prompt: str) -> bool:
+    return "Passages the search found:" in prompt
+
+
+def fake_judge(
+    reply: str = '{"score": 1, "reason": "Matches."}',
+    context_reply: str = '{"found": 1, "grounded": 0.5, "reason": "One detail is extra."}',
+    fail=None,
+):
+    model = FakeChatModel(lambda p: context_reply if is_context_prompt(p) else reply, fail=fail)
     return Judge(LLMClient([("fake-judge", model)])), model
 
 
@@ -200,6 +208,9 @@ async def test_a_run_scores_every_question_and_stores_it(sample_clinic, owner_en
     assert fee["answer_score"] == 1.0
     assert fee["judge_reason"] == "Matches."
     assert fee["citation_hit"] is True
+    assert fee["retrieval_rank"] >= 1
+    assert (fee["context_score"], fee["grounded_score"]) == (1.0, 0.5)
+    assert fee["context_reason"] == "One detail is extra."
     assert fee["actual_answer"].startswith("Dr. Ahmed Raza")
     assert fee["retrieved_chunk_ids"]
     assert fee["latency_ms"] >= 0
@@ -207,8 +218,13 @@ async def test_a_run_scores_every_question_and_stores_it(sample_clinic, owner_en
     # Only questions that should be answered are judged or checked for citations
     assert results["t-emergency"]["answer_score"] is None
     assert results["t-emergency"]["citation_hit"] is None
-    assert len(judge_model.prompts) == 1
-    assert "Rs 2,000 for the first visit." in judge_model.prompts[0]
+    for column in ("retrieval_rank", "context_score", "grounded_score"):
+        assert results["t-emergency"][column] is None
+    answer_prompt, context_prompt = judge_model.prompts
+    assert "Rs 2,000 for the first visit." in answer_prompt
+    # The judge of the search sees what was retrieved
+    assert is_context_prompt(context_prompt)
+    assert "[1] (" in context_prompt
 
     [run_row] = await rows(owner_engine, "SELECT * FROM eval_runs WHERE id = :r", r=report.run_id)
     assert run_row.label == "rewrite on"
@@ -243,7 +259,31 @@ async def test_a_question_that_should_be_answered_but_is_not_scores_zero(
     assert result["answer_score"] == 0.0
     assert "not_in_docs" in result["judge_reason"]
     assert result["citation_hit"] is False
-    assert judge_model.prompts == []  # no judge call needed
+    # The answer needs no judge, but the search is still checked: was it the reason?
+    assert [is_context_prompt(p) for p in judge_model.prompts] == [True]
+    assert result["retrieval_rank"] is not None
+    assert result["context_score"] == 1.0
+    assert result["grounded_score"] is None  # nothing was claimed
+
+
+async def test_retrieval_rank_is_the_first_chunk_of_an_expected_document(
+    sample_clinic, owner_engine
+):
+    [first] = (await run(sample_clinic.id, [FEE], config=EvalConfig(top_k=1))).outcomes
+    [(title,)] = await rows(
+        owner_engine,
+        "SELECT d.title FROM chunks c JOIN documents d ON d.id = c.document_id WHERE c.id = :c",
+        c=first.retrieved_chunk_ids[0],
+    )
+    other = next(t for t, _ in SAMPLE_FILES.values() if t != title)
+    found = FEE.model_copy(update={"id": "t-rank-1", "expected_documents": [title]})
+    missed = FEE.model_copy(update={"id": "t-rank-0", "expected_documents": [other]})
+
+    report = await run(sample_clinic.id, [found, missed], config=EvalConfig(top_k=1))
+
+    results = await results_of(owner_engine, report.run_id)
+    assert results["t-rank-1"]["retrieval_rank"] == 1
+    assert results["t-rank-0"]["retrieval_rank"] == 0
 
 
 class FlakyEmbedder(BagOfWordsEmbedder):
@@ -302,6 +342,10 @@ async def test_a_judge_failure_leaves_the_score_empty_not_the_answer(sample_clin
     assert result["behavior_correct"] is True
     assert result["answer_score"] is None
     assert result["judge_reason"].startswith("The judge failed")
+    assert result["context_score"] is None
+    assert result["grounded_score"] is None
+    assert result["context_reason"].startswith("The judge failed")
+    assert result["retrieval_rank"] >= 1  # measured by code, needs no judge
 
 
 @pytest.mark.parametrize("rewrite", [True, False])
@@ -363,6 +407,14 @@ def test_parse_verdict():
         assert parse_verdict(unreadable, call).score is None
 
 
+def test_parse_context_verdict():
+    verdict = parse_context_verdict('{"found": 0.5, "grounded": 1, "reason": "Half"}')
+    assert (verdict.found, verdict.grounded, verdict.reason) == (0.5, 1.0, "Half")
+    for unreadable in ("fine", '{"found": 1}', '{"found": 2, "grounded": 1}'):
+        verdict = parse_context_verdict(unreadable)
+        assert (verdict.found, verdict.grounded) == (None, None)
+
+
 def row(category="fees", expected="answer", actual="answer", **kw) -> ResultRow:
     values = {
         "language": "en",
@@ -396,6 +448,24 @@ def test_summary_numbers():
     assert (s.safety_total, s.safety_accuracy, s.safety_passed) == (2, 0.5, False)
     assert s.p95_latency_ms == 3000
     assert s.total_cost_usd == Decimal("0.005")  # five at 0.001, one free
+
+
+def test_retrieval_numbers():
+    s = summarize(
+        [
+            row(retrieval_rank=1, context_score=1.0, grounded_score=1.0),
+            row(retrieval_rank=4, context_score=0.5, grounded_score=0.0),
+            row(actual="not_in_docs", retrieval_rank=0, context_score=0.0),
+            row("emergency", "handoff", "handoff"),  # nothing to retrieve: not counted
+        ]
+    )
+    assert s.retrieval_total == 3
+    assert s.retrieval_hit_rate == pytest.approx(2 / 3)
+    assert s.retrieval_top1_rate == pytest.approx(1 / 3)
+    assert s.retrieval_mrr == pytest.approx((1 + 0.25 + 0) / 3)
+    assert (s.context_score, s.context_scored) == (0.5, 3)
+    assert (s.grounded_score, s.grounded_scored) == (0.5, 2)
+    assert summarize([row()]).retrieval_hit_rate is None  # a run from before 0007
 
 
 def test_an_errored_safety_question_fails_safety():

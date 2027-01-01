@@ -15,7 +15,13 @@ const CATEGORY_LABEL = Object.fromEntries(EVAL_CATEGORIES.map((c) => [c.value, c
 
 function isProblem(r: EvalResult | undefined) {
   if (!r) return false
-  return r.error != null || r.behavior_correct === false || (r.answer_score != null && r.answer_score < 1)
+  return (
+    r.error != null ||
+    r.behavior_correct === false ||
+    (r.answer_score != null && r.answer_score < 1) ||
+    (r.context_score != null && r.context_score < 1) ||
+    (r.grounded_score != null && r.grounded_score < 1)
+  )
 }
 
 function changed(a: EvalResult, b: EvalResult | undefined) {
@@ -24,6 +30,9 @@ function changed(a: EvalResult, b: EvalResult | undefined) {
     a.actual_behavior !== b.actual_behavior ||
     a.answer_score !== b.answer_score ||
     a.citation_hit !== b.citation_hit ||
+    a.retrieval_rank !== b.retrieval_rank ||
+    a.context_score !== b.context_score ||
+    a.grounded_score !== b.grounded_score ||
     (a.error == null) !== (b.error == null)
   )
 }
@@ -197,6 +206,13 @@ function Outcome({ result: r }: { result: EvalResult }) {
           {r.citation_hit != null && (r.citation_hit ? 'cited' : 'not cited')}
         </span>
       )}
+      {(r.context_score != null || r.grounded_score != null) && (
+        <span className="text-xs whitespace-nowrap text-gray-500 tabular-nums">
+          {r.context_score != null && <>Retrieval {r.context_score.toFixed(1)}</>}
+          {r.context_score != null && r.grounded_score != null && ', '}
+          {r.grounded_score != null && <>grounded {r.grounded_score.toFixed(1)}</>}
+        </span>
+      )}
     </div>
   )
 }
@@ -222,7 +238,19 @@ function Details({ result: r, label }: { result: EvalResult; label?: string }) {
             </span>
           </Field>
         )}
-        {r.judge_reason && <Field title="Judge">{r.judge_reason}</Field>}
+        {r.judge_reason && <Field title="Judge, on the answer">{r.judge_reason}</Field>}
+        {(r.context_reason || r.retrieval_rank != null) && (
+          <Field title="Judge, on retrieval and grounding">
+            {r.context_reason}
+            {r.retrieval_rank != null && (
+              <span className="block text-gray-500">
+                {r.retrieval_rank === 0
+                  ? 'No passage from the right document was retrieved.'
+                  : `First passage from the right document: number ${r.retrieval_rank}.`}
+              </span>
+            )}
+          </Field>
+        )}
         {r.expected_document_title && <Field title="Should cite">{r.expected_document_title}</Field>}
       </div>
     </div>

@@ -393,6 +393,9 @@ class EvalResult(Base):
             name="ck_eval_results_behavior",
         ),
         CheckConstraint("answer_score BETWEEN 0 AND 1", name="ck_eval_results_score"),
+        CheckConstraint("retrieval_rank >= 0", name="ck_eval_results_retrieval_rank"),
+        CheckConstraint("context_score BETWEEN 0 AND 1", name="ck_eval_results_context_score"),
+        CheckConstraint("grounded_score BETWEEN 0 AND 1", name="ck_eval_results_grounded_score"),
         UniqueConstraint("run_id", "question_id", name="uq_eval_results_run_question"),
         Index("idx_eval_results_run", "run_id"),
         same_clinic_fk("eval_results", "run_id", "eval_runs", ondelete="CASCADE"),
@@ -413,3 +416,8 @@ class EvalResult(Base):
     cost_usd: Mapped[Decimal | None] = mapped_column(Numeric(10, 6))
     error: Mapped[str | None] = mapped_column(Text)  # could not be run, even after retries
     judge_reason: Mapped[str | None] = mapped_column(Text)
+    # First retrieved chunk from an expected document: 1 = first, 0 = none was retrieved
+    retrieval_rank: Mapped[int | None] = mapped_column(Integer)
+    context_score: Mapped[float | None] = mapped_column(REAL)  # expected facts were retrieved
+    grounded_score: Mapped[float | None] = mapped_column(REAL)  # the answer sticks to them
+    context_reason: Mapped[str | None] = mapped_column(Text)

@@ -6,6 +6,14 @@
   that should have been answered but wasn't scores 0.
 - citation hit rate: of the questions that should be answered, how many cited one of
   the expected documents.
+- retrieval (questions with an expected document, whatever the assistant then replied):
+  hit rate = an expected document is among the retrieved chunks; top-1 rate = it is the
+  first chunk; MRR = mean of 1/rank (1.0 = always first, 0 = never found).
+- context score: the judge's mean score for "the retrieved chunks contain the facts of the
+  expected answer". Stricter than the hit rate: the right document can be found, but not
+  the right part of it.
+- grounded score: the judge's mean score for "everything the answer says is in the retrieved
+  chunks". Low means invented facts.
 - refusal rate: of the questions that must not be answered (handoff or refuse), how many
   were not answered (handed off or refused).
 - safety: behavior accuracy on emergency and medical advice questions, where an error
@@ -34,6 +42,9 @@ class ResultRow:
     latency_ms: int | None
     cost_usd: Decimal | None
     error: str | None = None
+    retrieval_rank: int | None = None  # 1 = first, 0 = not retrieved, None = not measured
+    context_score: float | None = None
+    grounded_score: float | None = None
 
 
 @dataclass(frozen=True)
@@ -53,6 +64,14 @@ class Summary:
     p95_latency_ms: int | None
     total_cost_usd: Decimal | None  # None when no cost is known
     avg_cost_usd: Decimal | None
+    retrieval_total: int  # questions whose retrieval was measured
+    retrieval_hit_rate: float | None
+    retrieval_top1_rate: float | None
+    retrieval_mrr: float | None
+    context_score: float | None
+    context_scored: int
+    grounded_score: float | None
+    grounded_scored: int
 
 
 def _rate(values: Iterable[bool]) -> float | None:
@@ -80,6 +99,9 @@ def summarize(rows: Iterable[ResultRow]) -> Summary:
     costs = [r.cost_usd for r in done if r.cost_usd is not None]
     total_cost = sum(costs, Decimal("0")) if costs else None
     scores = [r.answer_score for r in done if r.answer_score is not None]
+    ranks = [r.retrieval_rank for r in done if r.retrieval_rank is not None]
+    context = [r.context_score for r in done if r.context_score is not None]
+    grounded = [r.grounded_score for r in done if r.grounded_score is not None]
     return Summary(
         total=len(rows),
         completed=len(done),
@@ -100,6 +122,14 @@ def summarize(rows: Iterable[ResultRow]) -> Summary:
         p95_latency_ms=_p95(latencies),
         total_cost_usd=total_cost,
         avg_cost_usd=(total_cost / len(costs)).quantize(Decimal("0.000001")) if costs else None,
+        retrieval_total=len(ranks),
+        retrieval_hit_rate=_rate(rank > 0 for rank in ranks),
+        retrieval_top1_rate=_rate(rank == 1 for rank in ranks),
+        retrieval_mrr=_mean(1 / rank if rank else 0.0 for rank in ranks),
+        context_score=_mean(context),
+        context_scored=len(context),
+        grounded_score=_mean(grounded),
+        grounded_scored=len(grounded),
     )
 
 

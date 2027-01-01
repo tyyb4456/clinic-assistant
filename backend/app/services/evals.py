@@ -91,6 +91,10 @@ async def _results(
                 answer_score=result.answer_score,
                 judge_reason=result.judge_reason,
                 citation_hit=result.citation_hit,
+                retrieval_rank=result.retrieval_rank,
+                context_score=result.context_score,
+                grounded_score=result.grounded_score,
+                context_reason=result.context_reason,
                 latency_ms=result.latency_ms,
                 cost_usd=None if result.cost_usd is None else float(result.cost_usd),
                 error=result.error,
@@ -112,6 +116,9 @@ def _row(r: EvalResultOut) -> ResultRow:
         latency_ms=r.latency_ms,
         cost_usd=None if r.cost_usd is None else Decimal(str(r.cost_usd)),
         error=r.error,
+        retrieval_rank=r.retrieval_rank,
+        context_score=r.context_score,
+        grounded_score=r.grounded_score,
     )
 
 

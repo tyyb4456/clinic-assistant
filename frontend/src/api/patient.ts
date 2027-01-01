@@ -1,4 +1,4 @@
-import { API_URL, ApiError, NGROK_HEADERS, apiFetch } from './client'
+import { API_URL, ApiError, NGROK_HEADERS, apiFetch, apiFetchBlob } from './client'
 import { readSse } from './sse'
 
 /** Patient API: the clinic comes from the URL slug, the conversation from X-Session-Token. */
@@ -21,6 +21,16 @@ export interface Citation {
   document_title: string
   page_number: number | null
   section_title: string | null
+}
+
+/** A cited document, opened from an answer. */
+export interface SourceDetail {
+  document_id: string
+  document_title: string
+  original_filename: string
+  mime_type: string
+  /** Only the parts this answer was written from, best first. */
+  passages: { chunk_id: string; page_number: number | null; section_title: string | null; content: string }[]
 }
 
 export interface StoredMessage {
@@ -57,6 +67,24 @@ export function createSession(slug: string) {
 
 export function getMessages(slug: string, token: string, signal?: AbortSignal) {
   return apiFetch<StoredMessage[]>(`/c/${enc(slug)}/messages`, {
+    headers: { 'X-Session-Token': token },
+    signal,
+  })
+}
+
+const sourcePath = (slug: string, messageId: string, documentId: string) =>
+  `/c/${enc(slug)}/messages/${enc(messageId)}/sources/${enc(documentId)}`
+
+/** 404: not a source of this session's answers. 410: the clinic removed or replaced it. */
+export function getSource(slug: string, token: string, messageId: string, documentId: string, signal?: AbortSignal) {
+  return apiFetch<SourceDetail>(sourcePath(slug, messageId, documentId), {
+    headers: { 'X-Session-Token': token },
+    signal,
+  })
+}
+
+export function getSourceFile(slug: string, token: string, messageId: string, documentId: string, signal?: AbortSignal) {
+  return apiFetchBlob(`${sourcePath(slug, messageId, documentId)}/file`, {
     headers: { 'X-Session-Token': token },
     signal,
   })
